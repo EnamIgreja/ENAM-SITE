@@ -29,9 +29,10 @@ import { toast } from "sonner";
 const Index = () => {
   const [alunos, setAlunos] = useState<any[]>([]);
   const [filteredAlunos, setFilteredAlunos] = useState<any[]>([]);
-  const [turmas, setTurmas] = useState<Array<{ id: string; nome: string }>>([]);
+  const [turmas, setTurmas] = useState<Array<{ id: string; nome: string; modalidade: string }>>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [turmaFilter, setTurmaFilter] = useState("all");
+  const [modalidadeFilter, setModalidadeFilter] = useState("all");
   const [formOpen, setFormOpen] = useState(false);
   const [turmaManagerOpen, setTurmaManagerOpen] = useState(false);
   const [editingAlunoId, setEditingAlunoId] = useState<string | null>(null);
@@ -46,7 +47,7 @@ const Index = () => {
 
   useEffect(() => {
     filterAlunos();
-  }, [alunos, searchTerm, turmaFilter]);
+  }, [alunos, searchTerm, turmaFilter, modalidadeFilter]);
 
   const fetchAlunos = async () => {
     setLoading(true);
@@ -54,7 +55,7 @@ const Index = () => {
       .from("alunos")
       .select(`
         *,
-        turma:turmas(nome)
+        turma:turmas(nome, modalidade)
       `)
       .order("nome_aluno");
 
@@ -88,6 +89,10 @@ const Index = () => {
           aluno.nome_aluno.toLowerCase().includes(searchTerm.toLowerCase()) ||
           (aluno.nome_responsavel && aluno.nome_responsavel.toLowerCase().includes(searchTerm.toLowerCase()))
       );
+    }
+
+    if (modalidadeFilter !== "all") {
+      filtered = filtered.filter((aluno) => aluno.turma?.modalidade === modalidadeFilter);
     }
 
     if (turmaFilter !== "all") {
@@ -181,18 +186,32 @@ const Index = () => {
                 className="pl-10"
               />
             </div>
-            <Select value={turmaFilter} onValueChange={setTurmaFilter}>
-              <SelectTrigger className="w-full md:w-64">
+            <Select value={modalidadeFilter} onValueChange={setModalidadeFilter}>
+              <SelectTrigger className="w-full md:w-48">
                 <Filter className="h-4 w-4 mr-2" />
-                <SelectValue placeholder="Filtrar por turma" />
+                <SelectValue placeholder="Modalidade" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas as Modalidades</SelectItem>
+                <SelectItem value="Dança">Dança</SelectItem>
+                <SelectItem value="Taekwondo">Taekwondo</SelectItem>
+                <SelectItem value="Canto">Canto</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={turmaFilter} onValueChange={setTurmaFilter}>
+              <SelectTrigger className="w-full md:w-48">
+                <Filter className="h-4 w-4 mr-2" />
+                <SelectValue placeholder="Turma" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todas as Turmas</SelectItem>
-                {turmas.map((turma) => (
-                  <SelectItem key={turma.id} value={turma.id}>
-                    {turma.nome}
-                  </SelectItem>
-                ))}
+                {turmas
+                  .filter(t => modalidadeFilter === "all" || t.modalidade === modalidadeFilter)
+                  .map((turma) => (
+                    <SelectItem key={turma.id} value={turma.id}>
+                      {turma.nome}
+                    </SelectItem>
+                  ))}
               </SelectContent>
             </Select>
           </div>

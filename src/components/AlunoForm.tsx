@@ -31,10 +31,11 @@ interface AlunoFormProps {
 const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) => {
   const [nomeAluno, setNomeAluno] = useState("");
   const [nomeResponsavel, setNomeResponsavel] = useState("");
-  const [telefoneWhatsapp, setTelefoneWhatsapp] = useState("");
+  const [telefoneCelular, setTelefoneCelular] = useState("");
+  const [modalidade, setModalidade] = useState("");
   const [turmaId, setTurmaId] = useState("");
   const [maiorDeIdade, setMaiorDeIdade] = useState(false);
-  const [turmas, setTurmas] = useState<Array<{ id: string; nome: string }>>([]);
+  const [turmas, setTurmas] = useState<Array<{ id: string; nome: string; modalidade: string }>>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -48,11 +49,17 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
     }
   }, [open, alunoId]);
 
-  const fetchTurmas = async () => {
-    const { data, error } = await supabase
+  const fetchTurmas = async (modalidadeFiltro?: string) => {
+    let query = supabase
       .from("turmas")
       .select("*")
       .order("nome");
+
+    if (modalidadeFiltro) {
+      query = query.eq("modalidade", modalidadeFiltro);
+    }
+
+    const { data, error } = await query;
 
     if (error) {
       toast.error("Erro ao carregar turmas");
@@ -79,16 +86,29 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
     if (data) {
       setNomeAluno(data.nome_aluno);
       setNomeResponsavel(data.nome_responsavel || "");
-      setTelefoneWhatsapp(data.telefone_whatsapp || "");
+      setTelefoneCelular(data.telefone_celular || "");
       setTurmaId(data.turma_id);
       setMaiorDeIdade(data.maior_de_idade || false);
+      
+      // Buscar modalidade da turma
+      const { data: turmaData } = await supabase
+        .from("turmas")
+        .select("modalidade")
+        .eq("id", data.turma_id)
+        .single();
+      
+      if (turmaData) {
+        setModalidade(turmaData.modalidade);
+        fetchTurmas(turmaData.modalidade);
+      }
     }
   };
 
   const resetForm = () => {
     setNomeAluno("");
     setNomeResponsavel("");
-    setTelefoneWhatsapp("");
+    setTelefoneCelular("");
+    setModalidade("");
     setTurmaId("");
     setMaiorDeIdade(false);
   };
@@ -97,7 +117,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
     e.preventDefault();
     setLoading(true);
 
-    if (!nomeAluno || !turmaId) {
+    if (!nomeAluno || !turmaId || !telefoneCelular || !modalidade) {
       toast.error("Preencha todos os campos obrigatórios");
       setLoading(false);
       return;
@@ -109,16 +129,10 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
       return;
     }
 
-    if (!maiorDeIdade && !telefoneWhatsapp) {
-      toast.error("O WhatsApp do responsável é obrigatório");
-      setLoading(false);
-      return;
-    }
-
     const alunoData = {
       nome_aluno: nomeAluno,
       nome_responsavel: maiorDeIdade ? null : nomeResponsavel,
-      telefone_whatsapp: maiorDeIdade ? null : telefoneWhatsapp,
+      telefone_celular: telefoneCelular,
       turma_id: turmaId,
       maior_de_idade: maiorDeIdade,
     };
@@ -173,6 +187,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
               required
             />
           </div>
+          
           <div className="flex items-center space-x-2">
             <Checkbox
               id="maiorDeIdade"
@@ -191,35 +206,65 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
               Aluno(a) é maior de idade
             </Label>
           </div>
+
           {!maiorDeIdade && (
-            <>
-              <div className="space-y-2">
-                <Label htmlFor="nomeResponsavel">Nome Completo do Responsável</Label>
-                <Input
-                  id="nomeResponsavel"
-                  value={nomeResponsavel}
-                  onChange={(e) => setNomeResponsavel(e.target.value)}
-                  placeholder="Digite o nome do responsável"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="telefoneWhatsapp">WhatsApp do Responsável</Label>
-                <Input
-                  id="telefoneWhatsapp"
-                  value={telefoneWhatsapp}
-                  onChange={(e) => setTelefoneWhatsapp(e.target.value)}
-                  placeholder="(00) 00000-0000"
-                  required
-                />
-              </div>
-            </>
+            <div className="space-y-2">
+              <Label htmlFor="nomeResponsavel">Nome Completo do Responsável</Label>
+              <Input
+                id="nomeResponsavel"
+                value={nomeResponsavel}
+                onChange={(e) => setNomeResponsavel(e.target.value)}
+                placeholder="Digite o nome do responsável"
+                required
+              />
+            </div>
           )}
+
+          <div className="space-y-2">
+            <Label htmlFor="telefoneCelular">
+              {maiorDeIdade ? "Celular do Aluno" : "Celular do Responsável"}
+            </Label>
+            <Input
+              id="telefoneCelular"
+              value={telefoneCelular}
+              onChange={(e) => setTelefoneCelular(e.target.value)}
+              placeholder="(00) 00000-0000"
+              required
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="modalidade">Modalidade</Label>
+            <Select 
+              value={modalidade} 
+              onValueChange={(value) => {
+                setModalidade(value);
+                setTurmaId("");
+                fetchTurmas(value);
+              }} 
+              required
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione a modalidade" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Dança">Dança</SelectItem>
+                <SelectItem value="Taekwondo">Taekwondo</SelectItem>
+                <SelectItem value="Canto">Canto</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="turma">Turma</Label>
-            <Select value={turmaId} onValueChange={setTurmaId} required>
+            <Select 
+              value={turmaId} 
+              onValueChange={setTurmaId} 
+              required
+              disabled={!modalidade}
+            >
               <SelectTrigger>
-                <SelectValue placeholder="Selecione uma turma" />
+                <SelectValue placeholder={modalidade ? "Selecione uma turma" : "Primeiro selecione a modalidade"} />
               </SelectTrigger>
               <SelectContent>
                 {turmas.map((turma) => (

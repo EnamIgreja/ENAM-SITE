@@ -40,7 +40,7 @@ interface Aluno {
   id: string;
   nome_aluno: string;
   created_at: string;
-  telefone_whatsapp?: string;
+  telefone_celular?: string;
   turma_id: string;
   turmas?: {
     nome: string;
@@ -109,7 +109,7 @@ const Pagamentos = () => {
 
     const { data: alunosData, error: alunosError } = await supabase
       .from("alunos")
-      .select("id, nome_aluno, created_at, telefone_whatsapp, turma_id, turmas(nome)")
+      .select("id, nome_aluno, created_at, telefone_celular, turma_id, turmas(nome, modalidade)")
       .order("nome_aluno");
 
     if (alunosError) {
@@ -183,9 +183,9 @@ const Pagamentos = () => {
   };
 
   const generateWhatsAppLink = (aluno: Aluno, mesNome: string, boletoUrl: string) => {
-    const telefone = aluno.telefone_whatsapp?.replace(/\D/g, '');
+    const telefone = aluno.telefone_celular?.replace(/\D/g, '');
     if (!telefone) {
-      toast.error("Telefone do responsável não cadastrado");
+      toast.error("Telefone não cadastrado");
       return null;
     }
 
@@ -457,18 +457,89 @@ ${boletoUrl}
                               </>
                             )}
 
-                            {(status === "pago_boleto" || status === "pago_pix") && (
+                            {status === "pago_pix" && (
                               <>
                                 {getComprovanteUrl(aluno.id, mes.numero) ? (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-8 w-8 p-0 text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300"
-                                    onClick={() => window.open(getComprovanteUrl(aluno.id, mes.numero), "_blank")}
-                                    title="Ver comprovante"
-                                  >
-                                    <Eye className="h-4 w-4" />
-                                  </Button>
+                                  <>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="h-8 w-8 p-0 text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300"
+                                      onClick={() => window.open(getComprovanteUrl(aluno.id, mes.numero), "_blank")}
+                                      title="Ver comprovante"
+                                    >
+                                      <Eye className="h-4 w-4" />
+                                    </Button>
+                                    <AlertDialog>
+                                      <AlertDialogTrigger asChild>
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                                          title="Remover comprovante"
+                                        >
+                                          <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                      </AlertDialogTrigger>
+                                      <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                          <AlertDialogTitle>Remover Comprovante</AlertDialogTitle>
+                                          <AlertDialogDescription>
+                                            Tem certeza que deseja remover este comprovante? Esta ação não pode ser desfeita.
+                                          </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                          <AlertDialogAction
+                                            onClick={async () => {
+                                              const mesFormatado = `${anoAtual}-${String(mes.numero).padStart(2, "0")}-01`;
+                                              const pagamentoId = getPagamentoId(aluno.id, mes.numero);
+                                              const comprovanteUrl = getComprovanteUrl(aluno.id, mes.numero);
+
+                                              if (pagamentoId && comprovanteUrl) {
+                                                try {
+                                                  // Extrair nome do arquivo
+                                                  const fileName = comprovanteUrl.split('/').pop();
+                                                  
+                                                  // Deletar arquivo do storage
+                                                  if (fileName) {
+                                                    const { error: storageError } = await supabase.storage
+                                                      .from("boletos-mensalidade")
+                                                      .remove([fileName]);
+
+                                                    if (storageError) {
+                                                      console.error("Erro ao deletar arquivo:", storageError);
+                                                    }
+                                                  }
+
+                                                  // Atualizar registro removendo comprovante_url
+                                                  const { error: updateError } = await supabase
+                                                    .from("pagamentos")
+                                                    .update({ comprovante_url: null })
+                                                    .eq("id", pagamentoId);
+
+                                                  if (updateError) {
+                                                    toast.error("Erro ao remover comprovante");
+                                                  } else {
+                                                    setPagamentos(prev =>
+                                                      prev.map(p => p.id === pagamentoId ? { ...p, comprovante_url: null } : p)
+                                                    );
+                                                    toast.success("Comprovante removido com sucesso!");
+                                                  }
+                                                } catch (error) {
+                                                  console.error("Erro:", error);
+                                                  toast.error("Erro ao remover comprovante");
+                                                }
+                                              }
+                                            }}
+                                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                          >
+                                            Remover
+                                          </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                      </AlertDialogContent>
+                                    </AlertDialog>
+                                  </>
                                 ) : (
                                   <Button
                                     variant="ghost"

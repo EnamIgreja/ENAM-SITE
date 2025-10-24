@@ -14,7 +14,156 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      alunos: {
+        Row: {
+          created_at: string
+          id: string
+          maior_de_idade: boolean
+          nome_aluno: string
+          nome_responsavel: string | null
+          telefone_celular: string
+          turma_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          maior_de_idade?: boolean
+          nome_aluno: string
+          nome_responsavel?: string | null
+          telefone_celular: string
+          turma_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          maior_de_idade?: boolean
+          nome_aluno?: string
+          nome_responsavel?: string | null
+          telefone_celular?: string
+          turma_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alunos_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "turmas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notificacoes_cobranca: {
+        Row: {
+          created_at: string
+          data_envio: string
+          id: string
+          pagamento_id: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          data_envio?: string
+          id?: string
+          pagamento_id: string
+          status: string
+        }
+        Update: {
+          created_at?: string
+          data_envio?: string
+          id?: string
+          pagamento_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notificacoes_cobranca_pagamento_id_fkey"
+            columns: ["pagamento_id"]
+            isOneToOne: false
+            referencedRelation: "pagamentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pagamentos: {
+        Row: {
+          aluno_id: string
+          boleto_url: string | null
+          comprovante_url: string | null
+          created_at: string
+          data_pagamento: string | null
+          data_vencimento: string | null
+          id: string
+          mes_referencia: string
+          nome_pagador: string | null
+          status: string
+          updated_at: string
+          valor: number
+          valor_pago: number | null
+        }
+        Insert: {
+          aluno_id: string
+          boleto_url?: string | null
+          comprovante_url?: string | null
+          created_at?: string
+          data_pagamento?: string | null
+          data_vencimento?: string | null
+          id?: string
+          mes_referencia: string
+          nome_pagador?: string | null
+          status?: string
+          updated_at?: string
+          valor?: number
+          valor_pago?: number | null
+        }
+        Update: {
+          aluno_id?: string
+          boleto_url?: string | null
+          comprovante_url?: string | null
+          created_at?: string
+          data_pagamento?: string | null
+          data_vencimento?: string | null
+          id?: string
+          mes_referencia?: string
+          nome_pagador?: string | null
+          status?: string
+          updated_at?: string
+          valor?: number
+          valor_pago?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pagamentos_aluno_id_fkey"
+            columns: ["aluno_id"]
+            isOneToOne: false
+            referencedRelation: "alunos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      turmas: {
+        Row: {
+          created_at: string
+          id: string
+          modalidade: string
+          nome: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          modalidade?: string
+          nome: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          modalidade?: string
+          nome?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

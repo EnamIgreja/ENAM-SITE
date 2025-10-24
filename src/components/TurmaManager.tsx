@@ -4,6 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -21,8 +28,9 @@ interface TurmaManagerProps {
 }
 
 const TurmaManager = ({ open, onOpenChange }: TurmaManagerProps) => {
-  const [turmas, setTurmas] = useState<Array<{ id: string; nome: string }>>([]);
+  const [turmas, setTurmas] = useState<Array<{ id: string; nome: string; modalidade: string }>>([]);
   const [novaTurma, setNovaTurma] = useState("");
+  const [novaModalidade, setNovaModalidade] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -47,10 +55,16 @@ const TurmaManager = ({ open, onOpenChange }: TurmaManagerProps) => {
 
   const handleAddTurma = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!novaTurma.trim()) return;
+    if (!novaTurma.trim() || !novaModalidade) {
+      toast.error("Preencha o nome e a modalidade da turma");
+      return;
+    }
 
     setLoading(true);
-    const { error } = await supabase.from("turmas").insert({ nome: novaTurma });
+    const { error } = await supabase.from("turmas").insert({ 
+      nome: novaTurma,
+      modalidade: novaModalidade 
+    });
 
     if (error) {
       if (error.code === "23505") {
@@ -61,6 +75,7 @@ const TurmaManager = ({ open, onOpenChange }: TurmaManagerProps) => {
     } else {
       toast.success("Turma adicionada com sucesso!");
       setNovaTurma("");
+      setNovaModalidade("");
       fetchTurmas();
     }
 
@@ -92,25 +107,42 @@ const TurmaManager = ({ open, onOpenChange }: TurmaManagerProps) => {
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <form onSubmit={handleAddTurma} className="space-y-2">
-            <Label htmlFor="novaTurma">Nova Turma</Label>
-            <div className="flex gap-2">
-              <Input
-                id="novaTurma"
-                value={novaTurma}
-                onChange={(e) => setNovaTurma(e.target.value)}
-                placeholder="Nome da turma"
-              />
-              <Button type="submit" disabled={loading} size="icon">
-                <Plus className="h-4 w-4" />
-              </Button>
+          <form onSubmit={handleAddTurma} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="novaModalidade">Modalidade</Label>
+              <Select value={novaModalidade} onValueChange={setNovaModalidade} required>
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione a modalidade" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Dança">Dança</SelectItem>
+                  <SelectItem value="Taekwondo">Taekwondo</SelectItem>
+                  <SelectItem value="Canto">Canto</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="novaTurma">Nome da Turma</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="novaTurma"
+                  value={novaTurma}
+                  onChange={(e) => setNovaTurma(e.target.value)}
+                  placeholder="Nome da turma"
+                  required
+                />
+                <Button type="submit" disabled={loading} size="icon">
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
           </form>
           <div className="space-y-2">
             <Label>Turmas Cadastradas</Label>
             <div className="flex flex-wrap gap-2 max-h-60 overflow-y-auto">
               {turmas.map((turma) => (
-                <Badge key={turma.id} variant="secondary" className="pr-1">
+                <Badge key={turma.id} variant="secondary" className="pr-1 flex items-center gap-1">
+                  <span className="text-xs text-muted-foreground">[{turma.modalidade}]</span>
                   {turma.nome}
                   <Button
                     variant="ghost"

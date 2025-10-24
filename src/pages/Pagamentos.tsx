@@ -44,6 +44,7 @@ interface Aluno {
   turma_id: string;
   turmas?: {
     nome: string;
+    modalidade: string;
   };
 }
 
@@ -98,6 +99,9 @@ const Pagamentos = () => {
     id: string;
     mes: number;
   } | null>(null);
+  const [filtroModalidade, setFiltroModalidade] = useState<string>("todas");
+  const [filtroTurma, setFiltroTurma] = useState<string>("todas");
+  const [turmas, setTurmas] = useState<Array<{ id: string; nome: string; modalidade: string }>>([]);
   const anoAtual = new Date().getFullYear();
 
   useEffect(() => {
@@ -116,6 +120,17 @@ const Pagamentos = () => {
       toast.error("Erro ao carregar alunos");
       setLoading(false);
       return;
+    }
+
+    const { data: turmasData, error: turmasError } = await supabase
+      .from("turmas")
+      .select("id, nome, modalidade")
+      .order("nome");
+
+    if (turmasError) {
+      toast.error("Erro ao carregar turmas");
+    } else {
+      setTurmas(turmasData || []);
     }
 
     const { data: pagamentosData, error: pagamentosError } = await supabase
@@ -206,6 +221,31 @@ ${boletoUrl}
 
     const mensagemCodificada = encodeURIComponent(mensagem);
     return `https://wa.me/${telefone}?text=${mensagemCodificada}`;
+  };
+
+  const getModalidadeColors = (modalidade: string) => {
+    switch (modalidade) {
+      case 'Dança':
+        return {
+          bg: 'bg-[hsl(var(--danca-light))]',
+          border: 'border-l-4 border-l-[hsl(var(--danca))]',
+        };
+      case 'Canto':
+        return {
+          bg: 'bg-[hsl(var(--canto-light))]',
+          border: 'border-l-4 border-l-[hsl(var(--canto))]',
+        };
+      case 'Taekwondo':
+        return {
+          bg: 'bg-[hsl(var(--taekwondo-light))]',
+          border: 'border-l-4 border-l-[hsl(var(--taekwondo))]',
+        };
+      default:
+        return {
+          bg: '',
+          border: '',
+        };
+    }
   };
 
   const removerBoleto = async (alunoId: string, mes: number, boletoUrl: string) => {
@@ -307,6 +347,18 @@ ${boletoUrl}
     toast.success("Status atualizado!");
   };
 
+  // Filtrar alunos
+  const alunosFiltrados = alunos.filter(aluno => {
+    const modalidadeMatch = filtroModalidade === "todas" || aluno.turmas?.modalidade === filtroModalidade;
+    const turmaMatch = filtroTurma === "todas" || aluno.turma_id === filtroTurma;
+    return modalidadeMatch && turmaMatch;
+  });
+
+  // Turmas filtradas por modalidade
+  const turmasFiltradas = turmas.filter(turma => 
+    filtroModalidade === "todas" || turma.modalidade === filtroModalidade
+  );
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-secondary/20">
       <Header />
@@ -316,6 +368,43 @@ ${boletoUrl}
           <p className="text-muted-foreground">
             Gerencie os pagamentos mensais de todos os alunos
           </p>
+        </div>
+
+        <div className="mb-6 flex flex-wrap gap-4">
+          <div className="flex-1 min-w-[200px]">
+            <label className="text-sm font-medium mb-2 block">Modalidade</label>
+            <Select value={filtroModalidade} onValueChange={(value) => {
+              setFiltroModalidade(value);
+              setFiltroTurma("todas");
+            }}>
+              <SelectTrigger>
+                <SelectValue placeholder="Todas as modalidades" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todas">Todas as modalidades</SelectItem>
+                <SelectItem value="Dança">Dança</SelectItem>
+                <SelectItem value="Canto">Canto</SelectItem>
+                <SelectItem value="Taekwondo">Taekwondo</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex-1 min-w-[200px]">
+            <label className="text-sm font-medium mb-2 block">Turma</label>
+            <Select value={filtroTurma} onValueChange={setFiltroTurma}>
+              <SelectTrigger>
+                <SelectValue placeholder="Todas as turmas" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todas">Todas as turmas</SelectItem>
+                {turmasFiltradas.map((turma) => (
+                  <SelectItem key={turma.id} value={turma.id}>
+                    {turma.nome}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         {loading ? (
@@ -340,9 +429,11 @@ ${boletoUrl}
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {alunos.map((aluno) => (
-                  <TableRow key={aluno.id}>
-                    <TableCell className="font-medium sticky left-0 bg-card z-10">
+                {alunosFiltrados.map((aluno) => {
+                  const colors = getModalidadeColors(aluno.turmas?.modalidade || '');
+                  return (
+                    <TableRow key={aluno.id} className={`${colors.bg} ${colors.border}`}>
+                    <TableCell className="font-medium sticky left-0 z-10" style={{ backgroundColor: 'inherit' }}>
                       {aluno.nome_aluno}
                     </TableCell>
                     {meses.map((mes) => {
@@ -565,7 +656,8 @@ ${boletoUrl}
                       );
                     })}
                   </TableRow>
-                ))}
+                  );
+                })}
               </TableBody>
             </Table>
           </div>

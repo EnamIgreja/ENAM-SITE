@@ -1,0 +1,520 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import Header from "@/components/Header";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ExternalLink, Trash2, MessageCircle, FileCheck, Eye } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import UploadBoletoDialog from "@/components/UploadBoletoDialog";
+import { UploadComprovanteDialog } from "@/components/UploadComprovanteDialog";
+import { Upload } from "lucide-react";
+
+interface Aluno {
+  id: string;
+  nome_aluno: string;
+  created_at: string;
+  telefone_whatsapp?: string;
+  turma_id: string;
+  turmas?: {
+    nome: string;
+  };
+}
+
+interface Pagamento {
+  id: string;
+  aluno_id: string;
+  mes_referencia: string;
+  status: string;
+  boleto_url?: string;
+  data_vencimento?: string;
+  comprovante_url?: string;
+  data_pagamento?: string;
+  valor_pago?: number;
+  nome_pagador?: string;
+}
+
+const meses = [
+  { numero: 1, nome: "Janeiro" },
+  { numero: 2, nome: "Fevereiro" },
+  { numero: 3, nome: "Março" },
+  { numero: 4, nome: "Abril" },
+  { numero: 5, nome: "Maio" },
+  { numero: 6, nome: "Junho" },
+  { numero: 7, nome: "Julho" },
+  { numero: 8, nome: "Agosto" },
+  { numero: 9, nome: "Setembro" },
+  { numero: 10, nome: "Outubro" },
+  { numero: 11, nome: "Novembro" },
+  { numero: 12, nome: "Dezembro" },
+];
+
+const statusLabels = {
+  pendente: "Pendente",
+  pago_boleto: "Pago (Boleto)",
+  pago_pix: "Pago (Pix)",
+  ausente: "Ausente",
+};
+
+const statusColors = {
+  pendente: "bg-destructive/10 text-destructive border-destructive/20",
+  pago_boleto: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-400",
+  pago_pix: "bg-blue-500/10 text-blue-600 border-blue-500/20 dark:text-blue-400",
+  ausente: "bg-muted text-muted-foreground border-border",
+} as const;
+
+const Pagamentos = () => {
+  const [alunos, setAlunos] = useState<Aluno[]>([]);
+  const [pagamentos, setPagamentos] = useState<Pagamento[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [uploadComprovanteDialogOpen, setUploadComprovanteDialogOpen] = useState(false);
+  const [selectedAluno, setSelectedAluno] = useState<{
+    id: string;
+    mes: number;
+  } | null>(null);
+  const anoAtual = new Date().getFullYear();
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    setLoading(true);
+
+    const { data: alunosData, error: alunosError } = await supabase
+      .from("alunos")
+      .select("id, nome_aluno, created_at, telefone_whatsapp, turma_id, turmas(nome)")
+      .order("nome_aluno");
+
+    if (alunosError) {
+      toast.error("Erro ao carregar alunos");
+      setLoading(false);
+      return;
+    }
+
+    const { data: pagamentosData, error: pagamentosError } = await supabase
+      .from("pagamentos")
+      .select("id, aluno_id, mes_referencia, status, boleto_url, data_vencimento, comprovante_url, data_pagamento, valor_pago, nome_pagador")
+      .gte("mes_referencia", `${anoAtual}-01-01`)
+      .lte("mes_referencia", `${anoAtual}-12-31`);
+
+    if (pagamentosError) {
+      toast.error("Erro ao carregar pagamentos");
+      setLoading(false);
+      return;
+    }
+
+    setAlunos(alunosData || []);
+    setPagamentos(pagamentosData || []);
+    setLoading(false);
+  };
+
+  const getPagamentoStatus = (alunoId: string, mes: number) => {
+    const aluno = alunos.find(a => a.id === alunoId);
+    if (!aluno) return "pendente";
+
+    const mesFormatado = `${anoAtual}-${String(mes).padStart(2, "0")}-01`;
+    const pagamento = pagamentos.find(
+      (p) => p.aluno_id === alunoId && p.mes_referencia === mesFormatado
+    );
+
+    // Se tem pagamento registrado, retorna o status
+    if (pagamento) return pagamento.status;
+
+    // Verifica se o mês é anterior ao cadastro do aluno
+    const dataCadastro = new Date(aluno.created_at);
+    const mesReferencia = new Date(mesFormatado);
+    
+    if (mesReferencia < dataCadastro) {
+      return "ausente";
+    }
+
+    return "pendente";
+  };
+
+  const getPagamentoId = (alunoId: string, mes: number) => {
+    const mesFormatado = `${anoAtual}-${String(mes).padStart(2, "0")}-01`;
+    const pagamento = pagamentos.find(
+      (p) => p.aluno_id === alunoId && p.mes_referencia === mesFormatado
+    );
+    return pagamento?.id;
+  };
+
+  const getBoletoUrl = (alunoId: string, mes: number) => {
+    const mesFormatado = `${anoAtual}-${String(mes).padStart(2, "0")}-01`;
+    const pagamento = pagamentos.find(
+      (p) => p.aluno_id === alunoId && p.mes_referencia === mesFormatado
+    );
+    return pagamento?.boleto_url;
+  };
+
+  const getComprovanteUrl = (alunoId: string, mes: number) => {
+    const mesFormatado = `${anoAtual}-${String(mes).padStart(2, "0")}-01`;
+    const pagamento = pagamentos.find(
+      (p) => p.aluno_id === alunoId && p.mes_referencia === mesFormatado
+    );
+    return pagamento?.comprovante_url;
+  };
+
+  const generateWhatsAppLink = (aluno: Aluno, mesNome: string, boletoUrl: string) => {
+    const telefone = aluno.telefone_whatsapp?.replace(/\D/g, '');
+    if (!telefone) {
+      toast.error("Telefone do responsável não cadastrado");
+      return null;
+    }
+
+    const turmaNome = aluno.turmas?.nome || "Não informada";
+    
+    const mensagem = `Olá, a Paz do Senhor!
+Tudo bem?
+
+*Boleto referente a mensalidade do mês de ${mesNome}*
+
+${boletoUrl}
+
+*Orientações:*
+
+✓ Enviar comprovante;
+✓ Nome completo do Aluno(a): *${aluno.nome_aluno}*
+✓ Turma: *${turmaNome}*`;
+
+    const mensagemCodificada = encodeURIComponent(mensagem);
+    return `https://wa.me/${telefone}?text=${mensagemCodificada}`;
+  };
+
+  const removerBoleto = async (alunoId: string, mes: number, boletoUrl: string) => {
+    try {
+      // Extrair o nome do arquivo da URL
+      const fileName = boletoUrl.split('/').pop();
+      if (!fileName) {
+        toast.error("URL do boleto inválida");
+        return;
+      }
+
+      // Deletar arquivo do storage
+      const { error: storageError } = await supabase.storage
+        .from("boletos-mensalidade")
+        .remove([fileName]);
+
+      if (storageError) {
+        console.error("Erro ao deletar arquivo:", storageError);
+        toast.error("Erro ao remover arquivo do boleto");
+        return;
+      }
+
+      // Atualizar registro de pagamento removendo o boleto_url
+      const mesFormatado = `${anoAtual}-${String(mes).padStart(2, "0")}-01`;
+      const pagamentoId = getPagamentoId(alunoId, mes);
+
+      if (pagamentoId) {
+        const { error: updateError } = await supabase
+          .from("pagamentos")
+          .update({ boleto_url: null })
+          .eq("id", pagamentoId);
+
+        if (updateError) {
+          toast.error("Erro ao atualizar registro de pagamento");
+          return;
+        }
+
+        // Atualizar estado local
+        setPagamentos(prev =>
+          prev.map(p => p.id === pagamentoId ? { ...p, boleto_url: null } : p)
+        );
+
+        toast.success("Boleto removido com sucesso!");
+      }
+    } catch (error) {
+      console.error("Erro ao remover boleto:", error);
+      toast.error("Erro ao remover boleto");
+    }
+  };
+
+  const atualizarStatus = async (
+    alunoId: string,
+    mes: number,
+    novoStatus: string
+  ) => {
+    const mesFormatado = `${anoAtual}-${String(mes).padStart(2, "0")}-01`;
+    const pagamentoId = getPagamentoId(alunoId, mes);
+
+    if (pagamentoId) {
+      // Se mudou para pago, remove o boleto
+      const updateData: any = { status: novoStatus };
+      if (novoStatus === "pago_boleto" || novoStatus === "pago_pix") {
+        updateData.boleto_url = null;
+      }
+
+      const { error } = await supabase
+        .from("pagamentos")
+        .update(updateData)
+        .eq("id", pagamentoId);
+
+      if (error) {
+        toast.error("Erro ao atualizar pagamento");
+        return;
+      }
+
+      // Atualiza estado local sem refetch
+      setPagamentos(prev => 
+        prev.map(p => p.id === pagamentoId ? { ...p, ...updateData } : p)
+      );
+    } else {
+      const { data, error } = await supabase.from("pagamentos").insert({
+        aluno_id: alunoId,
+        mes_referencia: mesFormatado,
+        status: novoStatus,
+        valor: 100,
+      }).select();
+
+      if (error) {
+        toast.error("Erro ao criar pagamento");
+        return;
+      }
+
+      // Adiciona ao estado local sem refetch
+      if (data) {
+        setPagamentos(prev => [...prev, ...data]);
+      }
+    }
+
+    toast.success("Status atualizado!");
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-background to-secondary/20">
+      <Header />
+      <main className="container mx-auto px-4 py-8">
+        <div className="mb-8">
+          <h2 className="text-3xl font-bold mb-2">Pagamentos {anoAtual}</h2>
+          <p className="text-muted-foreground">
+            Gerencie os pagamentos mensais de todos os alunos
+          </p>
+        </div>
+
+        {loading ? (
+          <div className="space-y-4">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+          </div>
+        ) : (
+          <div className="bg-card rounded-lg border shadow-sm overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="font-bold sticky left-0 bg-card z-10 min-w-[200px]">
+                    Aluno
+                  </TableHead>
+                  {meses.map((mes) => (
+                    <TableHead key={mes.numero} className="text-center min-w-[160px]">
+                      {mes.nome}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {alunos.map((aluno) => (
+                  <TableRow key={aluno.id}>
+                    <TableCell className="font-medium sticky left-0 bg-card z-10">
+                      {aluno.nome_aluno}
+                    </TableCell>
+                    {meses.map((mes) => {
+                      const status = getPagamentoStatus(aluno.id, mes.numero);
+                      const boletoUrl = getBoletoUrl(aluno.id, mes.numero);
+                      return (
+                        <TableCell key={mes.numero} className="text-center p-2">
+                          <div className="flex items-center justify-center gap-1">
+                            <Select
+                              value={status}
+                              onValueChange={(value) =>
+                                atualizarStatus(aluno.id, mes.numero, value)
+                              }
+                            >
+                              <SelectTrigger className={`flex-1 border ${statusColors[status as keyof typeof statusColors]}`}>
+                                <SelectValue>
+                                  <Badge variant="outline" className={`${statusColors[status as keyof typeof statusColors]} border-0`}>
+                                    {statusLabels[status as keyof typeof statusLabels]}
+                                  </Badge>
+                                </SelectValue>
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="pendente">
+                                  <Badge variant="outline" className={`${statusColors.pendente} border-0`}>
+                                    Pendente
+                                  </Badge>
+                                </SelectItem>
+                                <SelectItem value="pago_boleto">
+                                  <Badge variant="outline" className={`${statusColors.pago_boleto} border-0`}>
+                                    Pago (Boleto)
+                                  </Badge>
+                                </SelectItem>
+                                <SelectItem value="pago_pix">
+                                  <Badge variant="outline" className={`${statusColors.pago_pix} border-0`}>
+                                    Pago (Pix)
+                                  </Badge>
+                                </SelectItem>
+                                <SelectItem value="ausente">
+                                  <Badge variant="outline" className={`${statusColors.ausente} border-0`}>
+                                    Ausente
+                                  </Badge>
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                            
+                            {status === "pendente" && (
+                              <>
+                                {boletoUrl ? (
+                                  <>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="h-8 w-8 p-0"
+                                      onClick={() => window.open(boletoUrl, '_blank')}
+                                      title="Visualizar boleto"
+                                    >
+                                      <ExternalLink className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="h-8 w-8 p-0 text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
+                                      onClick={() => {
+                                        const whatsappLink = generateWhatsAppLink(aluno, mes.nome, boletoUrl);
+                                        if (whatsappLink) {
+                                          window.open(whatsappLink, '_blank');
+                                        }
+                                      }}
+                                      title="Enviar lembrete via WhatsApp"
+                                    >
+                                      <MessageCircle className="h-4 w-4" />
+                                    </Button>
+                                    <AlertDialog>
+                                      <AlertDialogTrigger asChild>
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                                          title="Remover boleto"
+                                        >
+                                          <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                      </AlertDialogTrigger>
+                                      <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                          <AlertDialogTitle>Remover Boleto</AlertDialogTitle>
+                                          <AlertDialogDescription>
+                                            Tem certeza que deseja remover este boleto? Esta ação não pode ser desfeita.
+                                          </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                          <AlertDialogAction
+                                            onClick={() => removerBoleto(aluno.id, mes.numero, boletoUrl)}
+                                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                          >
+                                            Remover
+                                          </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                      </AlertDialogContent>
+                                    </AlertDialog>
+                                  </>
+                                ) : (
+                                  <UploadBoletoDialog
+                                    alunoId={aluno.id}
+                                    alunoNome={aluno.nome_aluno}
+                                    mes={mes.numero}
+                                    ano={anoAtual}
+                                    onUploadSuccess={fetchData}
+                                  />
+                                )}
+                              </>
+                            )}
+
+                            {(status === "pago_boleto" || status === "pago_pix") && (
+                              <>
+                                {getComprovanteUrl(aluno.id, mes.numero) ? (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0 text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300"
+                                    onClick={() => window.open(getComprovanteUrl(aluno.id, mes.numero), "_blank")}
+                                    title="Ver comprovante"
+                                  >
+                                    <Eye className="h-4 w-4" />
+                                  </Button>
+                                ) : (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 px-2 text-green-600 hover:text-green-700"
+                                    onClick={() => {
+                                      setSelectedAluno({
+                                        id: aluno.id,
+                                        mes: mes.numero,
+                                      });
+                                      setUploadComprovanteDialogOpen(true);
+                                    }}
+                                    title="Anexar comprovante"
+                                  >
+                                    <FileCheck className="h-4 w-4 mr-1" />
+                                    Comprovante
+                                  </Button>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        </TableCell>
+                      );
+                    })}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </main>
+
+      {selectedAluno && (
+        <UploadComprovanteDialog
+          open={uploadComprovanteDialogOpen}
+          onOpenChange={setUploadComprovanteDialogOpen}
+          alunoId={selectedAluno.id}
+          mesReferencia={`${anoAtual}-${selectedAluno.mes
+            .toString()
+            .padStart(2, "0")}-01`}
+          onUploadComplete={fetchData}
+          pagamentoId={getPagamentoId(selectedAluno.id, selectedAluno.mes)}
+        />
+      )}
+    </div>
+  );
+};
+
+export default Pagamentos;

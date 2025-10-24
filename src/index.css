@@ -59,6 +59,19 @@ All colors MUST be HSL.
     --sidebar-border: 220 13% 91%;
 
     --sidebar-ring: 217.2 91.2% 59.8%;
+
+    /* Modalidade colors */
+    --danca: 270 60% 50%;
+    --danca-light: 270 60% 95%;
+    --danca-foreground: 270 60% 20%;
+    
+    --canto: 200 80% 60%;
+    --canto-light: 200 80% 95%;
+    --canto-foreground: 200 80% 25%;
+    
+    --taekwondo: 0 70% 55%;
+    --taekwondo-light: 0 70% 95%;
+    --taekwondo-foreground: 0 70% 25%;
   }
 
   .dark {
@@ -102,6 +115,19 @@ All colors MUST be HSL.
     --sidebar-accent-foreground: 240 4.8% 95.9%;
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 217.2 91.2% 59.8%;
+
+    /* Modalidade colors - dark mode */
+    --danca: 270 60% 60%;
+    --danca-light: 270 40% 15%;
+    --danca-foreground: 270 60% 90%;
+    
+    --canto: 200 75% 65%;
+    --canto-light: 200 40% 15%;
+    --canto-foreground: 200 75% 90%;
+    
+    --taekwondo: 0 70% 60%;
+    --taekwondo-light: 0 40% 15%;
+    --taekwondo-foreground: 0 70% 90%;
   }
 }
 

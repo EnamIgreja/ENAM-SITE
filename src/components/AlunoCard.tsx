@@ -11,6 +11,7 @@ interface AlunoCardProps {
     maior_de_idade: boolean;
     turma: {
       nome: string;
+      modalidade: string;
     };
   };
   onEdit: (id: string) => void;
@@ -18,12 +19,47 @@ interface AlunoCardProps {
 }
 
 const AlunoCard = ({ aluno, onEdit, onDelete }: AlunoCardProps) => {
+  const getModalidadeColors = () => {
+    switch (aluno.turma.modalidade) {
+      case 'Dança':
+        return {
+          border: 'border-l-4 border-l-[hsl(var(--danca))]',
+          bg: 'bg-[hsl(var(--danca-light))]',
+          icon: 'text-[hsl(var(--danca))]',
+          badge: 'bg-[hsl(var(--danca))] text-white hover:bg-[hsl(var(--danca))]'
+        };
+      case 'Canto':
+        return {
+          border: 'border-l-4 border-l-[hsl(var(--canto))]',
+          bg: 'bg-[hsl(var(--canto-light))]',
+          icon: 'text-[hsl(var(--canto))]',
+          badge: 'bg-[hsl(var(--canto))] text-white hover:bg-[hsl(var(--canto))]'
+        };
+      case 'Taekwondo':
+        return {
+          border: 'border-l-4 border-l-[hsl(var(--taekwondo))]',
+          bg: 'bg-[hsl(var(--taekwondo-light))]',
+          icon: 'text-[hsl(var(--taekwondo))]',
+          badge: 'bg-[hsl(var(--taekwondo))] text-white hover:bg-[hsl(var(--taekwondo))]'
+        };
+      default:
+        return {
+          border: 'border-l-4 border-l-primary',
+          bg: 'bg-muted/30',
+          icon: 'text-primary',
+          badge: 'bg-primary text-primary-foreground'
+        };
+    }
+  };
+
+  const colors = getModalidadeColors();
+
   return (
-    <Card className="hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
+    <Card className={`hover:shadow-lg transition-all duration-300 hover:-translate-y-1 ${colors.border} ${colors.bg} overflow-hidden`}>
         <CardContent className="pt-6">
           <div className="space-y-3">
             <div className="flex items-start gap-2">
-              <User className="h-5 w-5 text-primary mt-0.5" />
+              <User className={`h-5 w-5 ${colors.icon} mt-0.5`} />
               <div className="flex-1">
                 <p className="text-sm text-muted-foreground">Aluno</p>
                 <p className="font-semibold">{aluno.nome_aluno}</p>
@@ -34,14 +70,17 @@ const AlunoCard = ({ aluno, onEdit, onDelete }: AlunoCardProps) => {
             </div>
             {!aluno.maior_de_idade && aluno.nome_responsavel && (
               <div className="flex items-start gap-2">
-                <Users className="h-5 w-5 text-primary mt-0.5" />
+                <Users className={`h-5 w-5 ${colors.icon} mt-0.5`} />
                 <div>
                   <p className="text-sm text-muted-foreground">Responsável</p>
                   <p className="font-medium">{aluno.nome_responsavel}</p>
                 </div>
               </div>
             )}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <Badge className={colors.badge}>
+                {aluno.turma.modalidade}
+              </Badge>
               <Badge variant="secondary" className="w-fit">
                 {aluno.turma.nome}
               </Badge>

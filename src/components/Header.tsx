@@ -6,7 +6,7 @@ const Header = () => {
   const location = useLocation();
 
   return (
-    <header className="border-b bg-gradient-to-r from-primary to-primary-glow">
+    <header className="border-b bg-gradient-to-r from-primary to-primary">
       <div className="container mx-auto px-4 py-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -25,8 +25,8 @@ const Header = () => {
               className={cn(
                 "px-4 py-2 rounded-lg font-medium transition-colors",
                 location.pathname === "/"
-                  ? "bg-white/20 text-primary-foreground"
-                  : "text-primary-foreground/80 hover:bg-white/10"
+                  ? "bg-indigo-600 text-white shadow-md"
+                  : "text-white/80 hover:bg-indigo-700 hover:text-white"
               )}
             >
               Alunos
@@ -36,8 +36,8 @@ const Header = () => {
               className={cn(
                 "px-4 py-2 rounded-lg font-medium transition-colors",
                 location.pathname === "/pagamentos"
-                  ? "bg-white/20 text-primary-foreground"
-                  : "text-primary-foreground/80 hover:bg-white/10"
+                  ? "bg-indigo-600 text-white shadow-md"
+                  : "text-white/80 hover:bg-indigo-700 hover:text-white"
               )}
             >
               Pagamentos

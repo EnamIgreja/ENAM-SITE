@@ -3,6 +3,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { CalendarIcon } from "lucide-react";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 import {
   Select,
   SelectContent,
@@ -35,6 +40,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
   const [modalidade, setModalidade] = useState("");
   const [turmaId, setTurmaId] = useState("");
   const [maiorDeIdade, setMaiorDeIdade] = useState(false);
+  const [dataMatricula, setDataMatricula] = useState<Date | undefined>(new Date());
   const [turmas, setTurmas] = useState<Array<{ id: string; nome: string; modalidade: string }>>([]);
   const [loading, setLoading] = useState(false);
 
@@ -89,6 +95,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
       setTelefoneCelular(data.telefone_celular || "");
       setTurmaId(data.turma_id);
       setMaiorDeIdade(data.maior_de_idade || false);
+      setDataMatricula(data.data_matricula ? new Date(data.data_matricula) : new Date());
       
       // Buscar modalidade da turma
       const { data: turmaData } = await supabase
@@ -111,6 +118,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
     setModalidade("");
     setTurmaId("");
     setMaiorDeIdade(false);
+    setDataMatricula(new Date());
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -135,6 +143,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
       telefone_celular: telefoneCelular,
       turma_id: turmaId,
       maior_de_idade: maiorDeIdade,
+      data_matricula: dataMatricula ? format(dataMatricula, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd"),
     };
 
     if (alunoId) {
@@ -275,6 +284,34 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
               </SelectContent>
             </Select>
           </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="dataMatricula">Data de Matrícula</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className={cn(
+                    "w-full justify-start text-left font-normal",
+                    !dataMatricula && "text-muted-foreground"
+                  )}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {dataMatricula ? format(dataMatricula, "dd/MM/yyyy") : <span>Selecione a data</span>}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={dataMatricula}
+                  onSelect={setDataMatricula}
+                  initialFocus
+                  className={cn("p-3 pointer-events-auto")}
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+
           <DialogFooter>
             <Button type="submit" disabled={loading}>
               {loading ? "Salvando..." : alunoId ? "Atualizar" : "Cadastrar"}

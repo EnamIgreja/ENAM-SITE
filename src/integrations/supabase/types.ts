@@ -17,6 +17,7 @@ export type Database = {
       alunos: {
         Row: {
           created_at: string
+          data_matricula: string
           id: string
           maior_de_idade: boolean
           nome_aluno: string
@@ -27,6 +28,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          data_matricula?: string
           id?: string
           maior_de_idade?: boolean
           nome_aluno: string
@@ -37,6 +39,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          data_matricula?: string
           id?: string
           maior_de_idade?: boolean
           nome_aluno?: string

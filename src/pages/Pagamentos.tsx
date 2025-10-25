@@ -197,6 +197,33 @@ const Pagamentos = () => {
     return pagamento?.comprovante_url;
   };
 
+  const getDataVencimento = (alunoId: string, mes: number) => {
+    const mesFormatado = `${anoAtual}-${String(mes).padStart(2, "0")}-01`;
+    const pagamento = pagamentos.find(
+      (p) => p.aluno_id === alunoId && p.mes_referencia === mesFormatado
+    );
+    return pagamento?.data_vencimento;
+  };
+
+  const isPagamentoVencido = (alunoId: string, mes: number) => {
+    const status = getPagamentoStatus(alunoId, mes);
+    const dataVencimento = getDataVencimento(alunoId, mes);
+    
+    if (status !== "pendente" || !dataVencimento) return false;
+    
+    const hoje = new Date();
+    const vencimento = new Date(dataVencimento);
+    
+    return hoje > vencimento;
+  };
+
+  const formatDataVencimento = (dataVencimento: string) => {
+    const data = new Date(dataVencimento);
+    const dia = String(data.getDate()).padStart(2, "0");
+    const mes = String(data.getMonth() + 1).padStart(2, "0");
+    return `${dia}/${mes}`;
+  };
+
   const generateWhatsAppLink = (aluno: Aluno, mesNome: string, boletoUrl: string) => {
     const telefone = aluno.telefone_celular?.replace(/\D/g, '');
     if (!telefone) {
@@ -439,22 +466,28 @@ ${boletoUrl}
                     {meses.map((mes) => {
                       const status = getPagamentoStatus(aluno.id, mes.numero);
                       const boletoUrl = getBoletoUrl(aluno.id, mes.numero);
+                      const dataVencimento = getDataVencimento(aluno.id, mes.numero);
+                      const isVencido = isPagamentoVencido(aluno.id, mes.numero);
                       return (
-                        <TableCell key={mes.numero} className="text-center p-2">
-                          <div className="flex items-center justify-center gap-1">
-                            <Select
-                              value={status}
-                              onValueChange={(value) =>
-                                atualizarStatus(aluno.id, mes.numero, value)
-                              }
-                            >
-                              <SelectTrigger className={`flex-1 border ${statusColors[status as keyof typeof statusColors]}`}>
-                                <SelectValue>
-                                  <Badge variant="outline" className={`${statusColors[status as keyof typeof statusColors]} border-0`}>
-                                    {statusLabels[status as keyof typeof statusLabels]}
-                                  </Badge>
-                                </SelectValue>
-                              </SelectTrigger>
+                        <TableCell 
+                          key={mes.numero} 
+                          className={`text-center p-2 ${isVencido ? 'border-2 border-destructive' : ''}`}
+                        >
+                          <div className="flex flex-col items-center gap-1">
+                            <div className="flex items-center justify-center gap-1 w-full">
+                              <Select
+                                value={status}
+                                onValueChange={(value) =>
+                                  atualizarStatus(aluno.id, mes.numero, value)
+                                }
+                              >
+                                <SelectTrigger className={`flex-1 border ${statusColors[status as keyof typeof statusColors]}`}>
+                                  <SelectValue>
+                                    <Badge variant="outline" className={`${statusColors[status as keyof typeof statusColors]} border-0`}>
+                                      {statusLabels[status as keyof typeof statusLabels]}
+                                    </Badge>
+                                  </SelectValue>
+                                </SelectTrigger>
                               <SelectContent>
                                 <SelectItem value="pendente">
                                   <Badge variant="outline" className={`${statusColors.pendente} border-0`}>
@@ -650,6 +683,13 @@ ${boletoUrl}
                                   </Button>
                                 )}
                               </>
+                            )}
+                            </div>
+                            
+                            {dataVencimento && (
+                              <div className={`text-xs mt-1 ${isVencido ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>
+                                Vence em: {formatDataVencimento(dataVencimento)}
+                              </div>
                             )}
                           </div>
                         </TableCell>

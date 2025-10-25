@@ -52,6 +52,16 @@ const UploadBoletoDialog = ({
       return;
     }
 
+    // Validar se a data de vencimento está no mês de referência
+    const dataVenc = new Date(dataVencimento);
+    const mesVencimento = dataVenc.getMonth() + 1;
+    const anoVencimento = dataVenc.getFullYear();
+    
+    if (mesVencimento !== mes || anoVencimento !== ano) {
+      toast.error(`A data de vencimento deve ser em ${mes}/${ano}`);
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -159,8 +169,13 @@ const UploadBoletoDialog = ({
               type="date"
               value={dataVencimento}
               onChange={(e) => setDataVencimento(e.target.value)}
+              min={`${ano}-${String(mes).padStart(2, "0")}-01`}
+              max={`${ano}-${String(mes).padStart(2, "0")}-${new Date(ano, mes, 0).getDate()}`}
               required
             />
+            <p className="text-xs text-muted-foreground mt-1">
+              Selecione uma data em {mes}/{ano}
+            </p>
           </div>
 
           <div>

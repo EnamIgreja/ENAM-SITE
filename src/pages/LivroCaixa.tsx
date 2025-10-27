@@ -30,6 +30,7 @@ interface Aluno {
   turma_id: string;
   turmas: {
     nome: string;
+    modalidade: string;
   };
 }
 
@@ -39,6 +40,7 @@ interface LivroCaixaEntry {
   mes_referencia: number;
   ano_referencia: number;
   forma_pagamento: string;
+  valor: number;
   data_registro: string;
   alunos: {
     nome_aluno: string;
@@ -80,6 +82,7 @@ const LivroCaixa = () => {
   const [nomePagador, setNomePagador] = useState("");
   const [alunoId, setAlunoId] = useState("");
   const [formaPagamento, setFormaPagamento] = useState("");
+  const [valorCalculado, setValorCalculado] = useState<number | null>(null);
 
   useEffect(() => {
     fetchAlunos();
@@ -97,7 +100,8 @@ const LivroCaixa = () => {
         nome_aluno,
         turma_id,
         turmas (
-          nome
+          nome,
+          modalidade
         )
       `)
       .order("nome_aluno");
@@ -114,6 +118,30 @@ const LivroCaixa = () => {
     setAlunos(data || []);
   };
 
+  const calcularValor = (modalidade: string): number => {
+    switch (modalidade) {
+      case "Dança":
+        return 100.00;
+      case "Taekwondo":
+        return 80.00;
+      case "Canto":
+        return 100.00;
+      default:
+        return 100.00;
+    }
+  };
+
+  const handleAlunoChange = (alunoIdSelecionado: string) => {
+    setAlunoId(alunoIdSelecionado);
+    const alunoSelecionado = alunos.find((a) => a.id === alunoIdSelecionado);
+    if (alunoSelecionado) {
+      const valor = calcularValor(alunoSelecionado.turmas.modalidade);
+      setValorCalculado(valor);
+    } else {
+      setValorCalculado(null);
+    }
+  };
+
   const fetchEntries = async () => {
     setLoading(true);
     const { data, error } = await supabase
@@ -124,6 +152,7 @@ const LivroCaixa = () => {
         mes_referencia,
         ano_referencia,
         forma_pagamento,
+        valor,
         data_registro,
         alunos (
           nome_aluno,
@@ -151,7 +180,7 @@ const LivroCaixa = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!nomePagador || !alunoId || !formaPagamento) {
+    if (!nomePagador || !alunoId || !formaPagamento || valorCalculado === null) {
       toast({
         title: "Preencha todos os campos",
         variant: "destructive",
@@ -167,6 +196,7 @@ const LivroCaixa = () => {
       ano_referencia: selectedAno,
       aluno_id: alunoId,
       forma_pagamento: formaPagamento,
+      valor: valorCalculado,
     });
 
     setSubmitting(false);
@@ -188,6 +218,7 @@ const LivroCaixa = () => {
     setNomePagador("");
     setAlunoId("");
     setFormaPagamento("");
+    setValorCalculado(null);
     setShowForm(false);
 
     // Reload entries
@@ -235,7 +266,7 @@ const LivroCaixa = () => {
 
                   <div>
                     <Label htmlFor="aluno">Aluno(a)</Label>
-                    <Select value={alunoId} onValueChange={setAlunoId}>
+                    <Select value={alunoId} onValueChange={handleAlunoChange}>
                       <SelectTrigger id="aluno">
                         <SelectValue placeholder="Selecione o aluno" />
                       </SelectTrigger>
@@ -260,6 +291,20 @@ const LivroCaixa = () => {
                         <SelectItem value="Boleto">Boleto</SelectItem>
                       </SelectContent>
                     </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="valor">Valor</Label>
+                    <Input
+                      id="valor"
+                      value={valorCalculado !== null ? `R$ ${valorCalculado.toFixed(2)}` : ""}
+                      readOnly
+                      placeholder="Selecione um aluno"
+                      className="bg-muted"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Valor calculado automaticamente pela modalidade
+                    </p>
                   </div>
                 </div>
 
@@ -349,6 +394,7 @@ const LivroCaixa = () => {
                       <TableHead>Mensalidade</TableHead>
                       <TableHead>Nome do Aluno(a)</TableHead>
                       <TableHead>Turma</TableHead>
+                      <TableHead>Valor</TableHead>
                       <TableHead>Forma de Pagamento</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -362,6 +408,9 @@ const LivroCaixa = () => {
                         <TableCell>Mês {entry.mes_referencia}</TableCell>
                         <TableCell>{entry.alunos.nome_aluno}</TableCell>
                         <TableCell>{entry.alunos.turmas.nome}</TableCell>
+                        <TableCell className="font-semibold text-green-600">
+                          R$ {Number(entry.valor).toFixed(2)}
+                        </TableCell>
                         <TableCell>
                           <span
                             className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${

@@ -69,6 +69,7 @@ export type Database = {
           mes_referencia: number
           nome_pagador: string
           updated_at: string
+          valor: number
         }
         Insert: {
           aluno_id: string
@@ -80,6 +81,7 @@ export type Database = {
           mes_referencia: number
           nome_pagador: string
           updated_at?: string
+          valor?: number
         }
         Update: {
           aluno_id?: string
@@ -91,6 +93,7 @@ export type Database = {
           mes_referencia?: number
           nome_pagador?: string
           updated_at?: string
+          valor?: number
         }
         Relationships: [
           {

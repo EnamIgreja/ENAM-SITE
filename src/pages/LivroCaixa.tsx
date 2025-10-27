@@ -113,8 +113,13 @@ const LivroCaixa = () => {
   const [valorCalculado, setValorCalculado] = useState<number | null>(null);
   const [valorManual, setValorManual] = useState("");
   const [descricaoManual, setDescricaoManual] = useState("");
-  const [dataMovimento, setDataMovimento] = useState<Date | undefined>(new Date());
+  const [dataMovimento, setDataMovimento] = useState<Date | undefined>(new Date(selectedAno, selectedMes - 1, 1));
   const [entryToDelete, setEntryToDelete] = useState<string | null>(null);
+
+  // Atualizar data padrão quando mudar o mês/ano
+  useEffect(() => {
+    setDataMovimento(new Date(selectedAno, selectedMes - 1, 1));
+  }, [selectedMes, selectedAno]);
 
   useEffect(() => {
     fetchAlunos();
@@ -297,7 +302,7 @@ const LivroCaixa = () => {
       setNomePagador("");
       setValorManual("");
       setDescricaoManual("");
-      setDataMovimento(new Date());
+      setDataMovimento(new Date(selectedAno, selectedMes - 1, 1));
       setShowForm(false);
       fetchEntries();
       fetchSaldoGeral();
@@ -384,7 +389,7 @@ const LivroCaixa = () => {
     setAlunoId("");
     setFormaPagamento("");
     setValorCalculado(null);
-    setDataMovimento(new Date());
+    setDataMovimento(new Date(selectedAno, selectedMes - 1, 1));
     setShowForm(false);
 
     // Reload entries

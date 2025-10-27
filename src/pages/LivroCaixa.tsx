@@ -21,7 +21,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Loader2 } from "lucide-react";
+import { Plus, Loader2, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { format } from "date-fns";
 
 interface Aluno {
@@ -91,6 +101,7 @@ const LivroCaixa = () => {
   const [alunoId, setAlunoId] = useState("");
   const [formaPagamento, setFormaPagamento] = useState("");
   const [valorCalculado, setValorCalculado] = useState<number | null>(null);
+  const [entryToDelete, setEntryToDelete] = useState<string | null>(null);
 
   useEffect(() => {
     fetchAlunos();
@@ -291,6 +302,31 @@ const LivroCaixa = () => {
     fetchEntries();
   };
 
+  const handleDeleteEntry = async () => {
+    if (!entryToDelete) return;
+
+    const { error } = await supabase
+      .from("caixa")
+      .delete()
+      .eq("id", entryToDelete);
+
+    if (error) {
+      toast({
+        title: "Erro ao remover entrada",
+        description: error.message,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    toast({
+      title: "Entrada removida com sucesso",
+    });
+
+    setEntryToDelete(null);
+    fetchEntries();
+  };
+
   const mesNome = meses.find((m) => m.num === selectedMes)?.nome || "";
 
   return (
@@ -468,6 +504,7 @@ const LivroCaixa = () => {
                       <TableHead>Turma</TableHead>
                       <TableHead>Valor</TableHead>
                       <TableHead>Forma de Pagamento</TableHead>
+                      <TableHead className="w-[80px]">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -492,6 +529,16 @@ const LivroCaixa = () => {
                               {entry.tipo_movimento}
                             </span>
                           </TableCell>
+                          <TableCell>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => setEntryToDelete(entry.id)}
+                              className="h-8 w-8 text-destructive hover:text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
                         </TableRow>
                       );
                     })}
@@ -501,6 +548,23 @@ const LivroCaixa = () => {
             )}
           </CardContent>
         </Card>
+
+        <AlertDialog open={!!entryToDelete} onOpenChange={() => setEntryToDelete(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
+              <AlertDialogDescription>
+                Tem certeza que deseja remover esta entrada do livro caixa? Esta ação não pode ser desfeita.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDeleteEntry} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                Remover
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </main>
     </div>
   );

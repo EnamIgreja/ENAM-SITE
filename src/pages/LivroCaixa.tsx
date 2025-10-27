@@ -473,6 +473,28 @@ const LivroCaixa = () => {
           </CardContent>
         </Card>
 
+        {/* Saldo Total */}
+        <Card className="mb-6 bg-gradient-to-r from-emerald-50 to-emerald-100 dark:from-emerald-950 dark:to-emerald-900 border-emerald-200 dark:border-emerald-800">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-muted-foreground mb-1">
+                  Saldo Total - {mesNome}/{selectedAno}
+                </p>
+                <p className="text-4xl font-bold text-emerald-600 dark:text-emerald-400">
+                  R$ {entries.reduce((acc, entry) => acc + Number(entry.valor), 0).toFixed(2)}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-sm text-muted-foreground">Total de Entradas</p>
+                <p className="text-2xl font-semibold text-foreground">
+                  {entries.length}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Tabela de Entradas */}
         <Card>
           <CardHeader>

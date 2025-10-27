@@ -205,26 +205,61 @@ export type Database = {
           },
         ]
       }
+      professores: {
+        Row: {
+          created_at: string
+          id: string
+          modalidade: string
+          nome_completo: string
+          telefone: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          modalidade: string
+          nome_completo: string
+          telefone: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          modalidade?: string
+          nome_completo?: string
+          telefone?: string
+        }
+        Relationships: []
+      }
       turmas: {
         Row: {
           created_at: string
           id: string
           modalidade: string
           nome: string
+          professor_id: string | null
         }
         Insert: {
           created_at?: string
           id?: string
           modalidade: string
           nome: string
+          professor_id?: string | null
         }
         Update: {
           created_at?: string
           id?: string
           modalidade?: string
           nome?: string
+          professor_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "turmas_professor_id_fkey"
+            columns: ["professor_id"]
+            isOneToOne: false
+            referencedRelation: "professores"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

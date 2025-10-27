@@ -14,6 +14,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { CalendarIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
   Table,
   TableBody,
   TableCell,
@@ -105,6 +113,7 @@ const LivroCaixa = () => {
   const [valorCalculado, setValorCalculado] = useState<number | null>(null);
   const [valorManual, setValorManual] = useState("");
   const [descricaoManual, setDescricaoManual] = useState("");
+  const [dataMovimento, setDataMovimento] = useState<Date | undefined>(new Date());
   const [entryToDelete, setEntryToDelete] = useState<string | null>(null);
 
   useEffect(() => {
@@ -241,6 +250,16 @@ const LivroCaixa = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    if (!dataMovimento) {
+      toast({
+        title: "Selecione uma data",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const dataFormatada = format(dataMovimento, 'yyyy-MM-dd');
+    
     if (tipoMovimento === "SAIDA") {
       if (!descricaoManual || !valorManual) {
         toast({
@@ -253,7 +272,7 @@ const LivroCaixa = () => {
       const { error } = await supabase.from("caixa").insert({
         tipo_movimento: "SAIDA",
         valor: parseFloat(valorManual),
-        data_movimento: new Date().toISOString().split('T')[0],
+        data_movimento: dataFormatada,
         descricao: descricaoManual,
         pagador: nomePagador || "N/A",
         mes_caixa: selectedMes,
@@ -278,6 +297,7 @@ const LivroCaixa = () => {
       setNomePagador("");
       setValorManual("");
       setDescricaoManual("");
+      setDataMovimento(new Date());
       setShowForm(false);
       fetchEntries();
       fetchSaldoGeral();
@@ -315,7 +335,7 @@ const LivroCaixa = () => {
           status: formaPagamento === "Pix" ? "pago_pix" : "pago_boleto",
           valor: valorCalculado,
           valor_recebido: valorCalculado,
-          data_recebimento: new Date().toISOString().split('T')[0],
+          data_recebimento: dataFormatada,
         })
         .select("id")
         .single();
@@ -336,7 +356,7 @@ const LivroCaixa = () => {
     const { error } = await supabase.from("caixa").insert({
       tipo_movimento: "ENTRADA",
       valor: valorCalculado,
-      data_movimento: new Date().toISOString().split('T')[0],
+      data_movimento: dataFormatada,
       descricao: `Mensalidade de ${mesNome} - Manual`,
       pagador: nomePagador,
       mes_caixa: selectedMes,
@@ -364,6 +384,7 @@ const LivroCaixa = () => {
     setAlunoId("");
     setFormaPagamento("");
     setValorCalculado(null);
+    setDataMovimento(new Date());
     setShowForm(false);
 
     // Reload entries
@@ -443,6 +464,34 @@ const LivroCaixa = () => {
                         <SelectItem value="SAIDA">Saída</SelectItem>
                       </SelectContent>
                     </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="data-movimento">Data da Operação</Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          id="data-movimento"
+                          variant="outline"
+                          className={cn(
+                            "w-full justify-start text-left font-normal",
+                            !dataMovimento && "text-muted-foreground"
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {dataMovimento ? format(dataMovimento, "dd/MM/yyyy") : <span>Selecione a data</span>}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={dataMovimento}
+                          onSelect={setDataMovimento}
+                          initialFocus
+                          className={cn("p-3 pointer-events-auto")}
+                        />
+                      </PopoverContent>
+                    </Popover>
                   </div>
 
                   {tipoMovimento === "ENTRADA" ? (

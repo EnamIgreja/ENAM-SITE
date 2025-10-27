@@ -58,6 +58,50 @@ export type Database = {
           },
         ]
       }
+      livro_caixa: {
+        Row: {
+          aluno_id: string
+          ano_referencia: number
+          created_at: string
+          data_registro: string
+          forma_pagamento: string
+          id: string
+          mes_referencia: number
+          nome_pagador: string
+          updated_at: string
+        }
+        Insert: {
+          aluno_id: string
+          ano_referencia: number
+          created_at?: string
+          data_registro?: string
+          forma_pagamento: string
+          id?: string
+          mes_referencia: number
+          nome_pagador: string
+          updated_at?: string
+        }
+        Update: {
+          aluno_id?: string
+          ano_referencia?: number
+          created_at?: string
+          data_registro?: string
+          forma_pagamento?: string
+          id?: string
+          mes_referencia?: number
+          nome_pagador?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "livro_caixa_aluno_id_fkey"
+            columns: ["aluno_id"]
+            isOneToOne: false
+            referencedRelation: "alunos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notificacoes_cobranca: {
         Row: {
           created_at: string

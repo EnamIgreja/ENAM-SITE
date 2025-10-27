@@ -1,0 +1,389 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import Header from "@/components/Header";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Plus, Loader2 } from "lucide-react";
+import { format } from "date-fns";
+
+interface Aluno {
+  id: string;
+  nome_aluno: string;
+  turma_id: string;
+  turmas: {
+    nome: string;
+  };
+}
+
+interface LivroCaixaEntry {
+  id: string;
+  nome_pagador: string;
+  mes_referencia: number;
+  ano_referencia: number;
+  forma_pagamento: string;
+  data_registro: string;
+  alunos: {
+    nome_aluno: string;
+    turmas: {
+      nome: string;
+    };
+  };
+}
+
+const meses = [
+  { num: 1, nome: "Janeiro" },
+  { num: 2, nome: "Fevereiro" },
+  { num: 3, nome: "Março" },
+  { num: 4, nome: "Abril" },
+  { num: 5, nome: "Maio" },
+  { num: 6, nome: "Junho" },
+  { num: 7, nome: "Julho" },
+  { num: 8, nome: "Agosto" },
+  { num: 9, nome: "Setembro" },
+  { num: 10, nome: "Outubro" },
+  { num: 11, nome: "Novembro" },
+  { num: 12, nome: "Dezembro" },
+];
+
+const LivroCaixa = () => {
+  const { toast } = useToast();
+  const [alunos, setAlunos] = useState<Aluno[]>([]);
+  const [entries, setEntries] = useState<LivroCaixaEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  
+  // Filtros
+  const currentDate = new Date();
+  const [selectedMes, setSelectedMes] = useState(currentDate.getMonth() + 1);
+  const [selectedAno, setSelectedAno] = useState(currentDate.getFullYear());
+  
+  // Form
+  const [showForm, setShowForm] = useState(false);
+  const [nomePagador, setNomePagador] = useState("");
+  const [alunoId, setAlunoId] = useState("");
+  const [formaPagamento, setFormaPagamento] = useState("");
+
+  useEffect(() => {
+    fetchAlunos();
+  }, []);
+
+  useEffect(() => {
+    fetchEntries();
+  }, [selectedMes, selectedAno]);
+
+  const fetchAlunos = async () => {
+    const { data, error } = await supabase
+      .from("alunos")
+      .select(`
+        id,
+        nome_aluno,
+        turma_id,
+        turmas (
+          nome
+        )
+      `)
+      .order("nome_aluno");
+
+    if (error) {
+      toast({
+        title: "Erro ao carregar alunos",
+        description: error.message,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setAlunos(data || []);
+  };
+
+  const fetchEntries = async () => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from("livro_caixa")
+      .select(`
+        id,
+        nome_pagador,
+        mes_referencia,
+        ano_referencia,
+        forma_pagamento,
+        data_registro,
+        alunos (
+          nome_aluno,
+          turmas (
+            nome
+          )
+        )
+      `)
+      .eq("mes_referencia", selectedMes)
+      .eq("ano_referencia", selectedAno)
+      .order("data_registro", { ascending: false });
+
+    if (error) {
+      toast({
+        title: "Erro ao carregar entradas",
+        description: error.message,
+        variant: "destructive",
+      });
+    } else {
+      setEntries(data || []);
+    }
+    setLoading(false);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!nomePagador || !alunoId || !formaPagamento) {
+      toast({
+        title: "Preencha todos os campos",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setSubmitting(true);
+
+    const { error } = await supabase.from("livro_caixa").insert({
+      nome_pagador: nomePagador,
+      mes_referencia: selectedMes,
+      ano_referencia: selectedAno,
+      aluno_id: alunoId,
+      forma_pagamento: formaPagamento,
+    });
+
+    setSubmitting(false);
+
+    if (error) {
+      toast({
+        title: "Erro ao adicionar entrada",
+        description: error.message,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    toast({
+      title: "Entrada adicionada com sucesso",
+    });
+
+    // Reset form
+    setNomePagador("");
+    setAlunoId("");
+    setFormaPagamento("");
+    setShowForm(false);
+
+    // Reload entries
+    fetchEntries();
+  };
+
+  const mesNome = meses.find((m) => m.num === selectedMes)?.nome || "";
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+      <Header />
+      <main className="container mx-auto px-4 py-8">
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h1 className="text-3xl font-bold text-foreground">Livro Caixa</h1>
+            <p className="text-muted-foreground mt-1">
+              Registro de entradas de pagamentos
+            </p>
+          </div>
+          <Button onClick={() => setShowForm(!showForm)}>
+            <Plus className="h-4 w-4 mr-2" />
+            {showForm ? "Cancelar" : "Adicionar Entrada"}
+          </Button>
+        </div>
+
+        {/* Formulário */}
+        {showForm && (
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle>Nova Entrada - {mesNome}/{selectedAno}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="nome-pagador">Nome do Pagador</Label>
+                    <Input
+                      id="nome-pagador"
+                      value={nomePagador}
+                      onChange={(e) => setNomePagador(e.target.value)}
+                      placeholder="Nome completo"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="aluno">Aluno(a)</Label>
+                    <Select value={alunoId} onValueChange={setAlunoId}>
+                      <SelectTrigger id="aluno">
+                        <SelectValue placeholder="Selecione o aluno" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-background">
+                        {alunos.map((aluno) => (
+                          <SelectItem key={aluno.id} value={aluno.id}>
+                            {aluno.nome_aluno}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="forma-pagamento">Forma de Pagamento</Label>
+                    <Select value={formaPagamento} onValueChange={setFormaPagamento}>
+                      <SelectTrigger id="forma-pagamento">
+                        <SelectValue placeholder="Selecione a forma" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-background">
+                        <SelectItem value="Pix">Pix</SelectItem>
+                        <SelectItem value="Boleto">Boleto</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <Button type="submit" disabled={submitting}>
+                  {submitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                  Adicionar Entrada
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Filtros */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Filtrar por Mês</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex gap-4">
+              <div className="flex-1">
+                <Label htmlFor="mes-filtro">Mês</Label>
+                <Select
+                  value={selectedMes.toString()}
+                  onValueChange={(value) => setSelectedMes(parseInt(value))}
+                >
+                  <SelectTrigger id="mes-filtro">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-background">
+                    {meses.map((mes) => (
+                      <SelectItem key={mes.num} value={mes.num.toString()}>
+                        {mes.nome}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex-1">
+                <Label htmlFor="ano-filtro">Ano</Label>
+                <Select
+                  value={selectedAno.toString()}
+                  onValueChange={(value) => setSelectedAno(parseInt(value))}
+                >
+                  <SelectTrigger id="ano-filtro">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-background">
+                    {[2024, 2025, 2026].map((ano) => (
+                      <SelectItem key={ano} value={ano.toString()}>
+                        {ano}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Tabela de Entradas */}
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              Entradas de {mesNome}/{selectedAno}
+              <span className="ml-2 text-sm font-normal text-muted-foreground">
+                ({entries.length} {entries.length === 1 ? "entrada" : "entradas"})
+              </span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : entries.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                Nenhuma entrada registrada para este mês
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Data/Hora</TableHead>
+                      <TableHead>Nome do Pagador</TableHead>
+                      <TableHead>Mensalidade</TableHead>
+                      <TableHead>Nome do Aluno(a)</TableHead>
+                      <TableHead>Turma</TableHead>
+                      <TableHead>Forma de Pagamento</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {entries.map((entry) => (
+                      <TableRow key={entry.id}>
+                        <TableCell className="whitespace-nowrap">
+                          {format(new Date(entry.data_registro), "dd/MM/yyyy HH:mm")}
+                        </TableCell>
+                        <TableCell>{entry.nome_pagador}</TableCell>
+                        <TableCell>Mês {entry.mes_referencia}</TableCell>
+                        <TableCell>{entry.alunos.nome_aluno}</TableCell>
+                        <TableCell>{entry.alunos.turmas.nome}</TableCell>
+                        <TableCell>
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                              entry.forma_pagamento === "Pix"
+                                ? "bg-green-100 text-green-800"
+                                : "bg-blue-100 text-blue-800"
+                            }`}
+                          >
+                            {entry.forma_pagamento}
+                          </span>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </main>
+    </div>
+  );
+};
+
+export default LivroCaixa;

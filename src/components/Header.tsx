@@ -42,6 +42,17 @@ const Header = () => {
             >
               Pagamentos
             </Link>
+            <Link
+              to="/livro-caixa"
+              className={cn(
+                "px-4 py-2 rounded-lg font-medium transition-colors",
+                location.pathname === "/livro-caixa"
+                  ? "bg-indigo-600 text-white shadow-md"
+                  : "text-white/80 hover:bg-indigo-700 hover:text-white"
+              )}
+            >
+              Livro Caixa
+            </Link>
           </nav>
         </div>
       </div>

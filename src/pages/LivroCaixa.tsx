@@ -736,8 +736,8 @@ const LivroCaixa = () => {
                     <TableRow>
                       <TableHead>Data</TableHead>
                       <TableHead>Tipo</TableHead>
-                      <TableHead>Descrição</TableHead>
-                      <TableHead>Pagador/Beneficiário</TableHead>
+                      <TableHead>Pagador</TableHead>
+                      <TableHead>Mensalidade</TableHead>
                       <TableHead>Aluno(a)</TableHead>
                       <TableHead>Turma</TableHead>
                       <TableHead>Valor</TableHead>
@@ -750,6 +750,13 @@ const LivroCaixa = () => {
                       const turmaNome = entry.pagamentos?.alunos?.turmas?.nome || "-";
                       const isEntrada = entry.tipo_movimento === "ENTRADA";
                       
+                      // Extrair o número do mês da mensalidade
+                      let mensalidadeNumero = "-";
+                      if (entry.pagamentos?.mes_referencia) {
+                        const mesReferencia = new Date(entry.pagamentos.mes_referencia);
+                        mensalidadeNumero = `Mensalidade ${mesReferencia.getMonth() + 1}`;
+                      }
+                      
                       return (
                         <TableRow key={entry.id}>
                           <TableCell className="whitespace-nowrap">
@@ -760,8 +767,8 @@ const LivroCaixa = () => {
                               {entry.tipo_movimento}
                             </span>
                           </TableCell>
-                          <TableCell>{entry.descricao}</TableCell>
                           <TableCell>{entry.pagador || "-"}</TableCell>
+                          <TableCell>{mensalidadeNumero}</TableCell>
                           <TableCell>{alunoNome}</TableCell>
                           <TableCell>{turmaNome}</TableCell>
                           <TableCell className={`font-semibold ${isEntrada ? 'text-green-600' : 'text-red-600'}`}>

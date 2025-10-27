@@ -38,16 +38,22 @@ interface Aluno {
 
 interface LivroCaixaEntry {
   id: string;
-  nome_pagador: string;
-  mes_referencia: number;
-  ano_referencia: number;
-  forma_pagamento: string;
+  tipo_movimento: string;
   valor: number;
-  data_registro: string;
-  alunos: {
-    nome_aluno: string;
-    turmas: {
-      nome: string;
+  data_movimento: string;
+  descricao: string;
+  pagador: string;
+  mes_caixa: number;
+  ano_caixa: number;
+  created_at: string;
+  pagamentos?: {
+    aluno_id: string;
+    mes_referencia: string;
+    alunos: {
+      nome_aluno: string;
+      turmas: {
+        nome: string;
+      };
     };
   };
 }
@@ -157,25 +163,32 @@ const LivroCaixa = () => {
   const fetchEntries = async () => {
     setLoading(true);
     const { data, error } = await supabase
-      .from("livro_caixa")
+      .from("caixa")
       .select(`
         id,
-        nome_pagador,
-        mes_referencia,
-        ano_referencia,
-        forma_pagamento,
+        tipo_movimento,
         valor,
-        data_registro,
-        alunos (
-          nome_aluno,
-          turmas (
-            nome
+        data_movimento,
+        descricao,
+        pagador,
+        mes_caixa,
+        ano_caixa,
+        created_at,
+        pagamentos (
+          aluno_id,
+          mes_referencia,
+          alunos (
+            nome_aluno,
+            turmas (
+              nome
+            )
           )
         )
       `)
-      .eq("mes_referencia", selectedMes)
-      .eq("ano_referencia", selectedAno)
-      .order("data_registro", { ascending: false });
+      .eq("mes_caixa", selectedMes)
+      .eq("ano_caixa", selectedAno)
+      .eq("tipo_movimento", "ENTRADA")
+      .order("created_at", { ascending: false });
 
     if (error) {
       toast({
@@ -202,13 +215,54 @@ const LivroCaixa = () => {
 
     setSubmitting(true);
 
-    const { error } = await supabase.from("livro_caixa").insert({
-      nome_pagador: nomePagador,
-      mes_referencia: selectedMes,
-      ano_referencia: selectedAno,
-      aluno_id: alunoId,
-      forma_pagamento: formaPagamento,
+    // Criar registro de pagamento primeiro (se não existir)
+    const mesFormatado = `${selectedAno}-${String(selectedMes).padStart(2, "0")}-01`;
+    
+    const { data: pagamentoExistente } = await supabase
+      .from("pagamentos")
+      .select("id")
+      .eq("aluno_id", alunoId)
+      .eq("mes_referencia", mesFormatado)
+      .single();
+
+    let pagamentoId = pagamentoExistente?.id;
+
+    if (!pagamentoId) {
+      const { data: novoPagamento, error: pagamentoError } = await supabase
+        .from("pagamentos")
+        .insert({
+          aluno_id: alunoId,
+          mes_referencia: mesFormatado,
+          status: formaPagamento === "Pix" ? "pago_pix" : "pago_boleto",
+          valor: valorCalculado,
+          valor_recebido: valorCalculado,
+          data_recebimento: new Date().toISOString().split('T')[0],
+        })
+        .select("id")
+        .single();
+
+      if (pagamentoError) {
+        toast({
+          title: "Erro ao criar pagamento",
+          description: pagamentoError.message,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      pagamentoId = novoPagamento.id;
+    }
+
+    // Inserir no livro caixa (tabela caixa)
+    const { error } = await supabase.from("caixa").insert({
+      tipo_movimento: "ENTRADA",
       valor: valorCalculado,
+      data_movimento: new Date().toISOString().split('T')[0],
+      descricao: `Mensalidade de ${mesNome} - Manual`,
+      pagador: nomePagador,
+      mes_caixa: selectedMes,
+      ano_caixa: selectedAno,
+      pagamento_id: pagamentoId,
     });
 
     setSubmitting(false);
@@ -417,31 +471,30 @@ const LivroCaixa = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {entries.map((entry) => (
-                      <TableRow key={entry.id}>
-                        <TableCell className="whitespace-nowrap">
-                          {format(new Date(entry.data_registro), "dd/MM/yyyy HH:mm")}
-                        </TableCell>
-                        <TableCell>{entry.nome_pagador}</TableCell>
-                        <TableCell>Mês {entry.mes_referencia}</TableCell>
-                        <TableCell>{entry.alunos.nome_aluno}</TableCell>
-                        <TableCell>{entry.alunos.turmas.nome}</TableCell>
-                        <TableCell className="font-semibold text-green-600">
-                          R$ {Number(entry.valor).toFixed(2)}
-                        </TableCell>
-                        <TableCell>
-                          <span
-                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                              entry.forma_pagamento === "Pix"
-                                ? "bg-green-100 text-green-800"
-                                : "bg-blue-100 text-blue-800"
-                            }`}
-                          >
-                            {entry.forma_pagamento}
-                          </span>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {entries.map((entry) => {
+                      const alunoNome = entry.pagamentos?.alunos?.nome_aluno || "N/A";
+                      const turmaNome = entry.pagamentos?.alunos?.turmas?.nome || "N/A";
+                      
+                      return (
+                        <TableRow key={entry.id}>
+                          <TableCell className="whitespace-nowrap">
+                            {format(new Date(entry.created_at), "dd/MM/yyyy HH:mm")}
+                          </TableCell>
+                          <TableCell>{entry.pagador}</TableCell>
+                          <TableCell>Mês {entry.mes_caixa}</TableCell>
+                          <TableCell>{alunoNome}</TableCell>
+                          <TableCell>{turmaNome}</TableCell>
+                          <TableCell className="font-semibold text-green-600">
+                            R$ {Number(entry.valor).toFixed(2)}
+                          </TableCell>
+                          <TableCell>
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                              {entry.tipo_movimento}
+                            </span>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>

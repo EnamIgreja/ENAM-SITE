@@ -27,6 +27,8 @@ import { format } from "date-fns";
 interface Aluno {
   id: string;
   nome_aluno: string;
+  nome_responsavel: string | null;
+  maior_de_idade: boolean;
   turma_id: string;
   turmas: {
     nome: string;
@@ -98,6 +100,8 @@ const LivroCaixa = () => {
       .select(`
         id,
         nome_aluno,
+        nome_responsavel,
+        maior_de_idade,
         turma_id,
         turmas (
           nome,
@@ -137,8 +141,16 @@ const LivroCaixa = () => {
     if (alunoSelecionado) {
       const valor = calcularValor(alunoSelecionado.turmas.modalidade);
       setValorCalculado(valor);
+      
+      // Definir nome do pagador automaticamente
+      if (alunoSelecionado.maior_de_idade) {
+        setNomePagador(alunoSelecionado.nome_aluno);
+      } else {
+        setNomePagador(alunoSelecionado.nome_responsavel || "");
+      }
     } else {
       setValorCalculado(null);
+      setNomePagador("");
     }
   };
 
@@ -254,21 +266,10 @@ const LivroCaixa = () => {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="nome-pagador">Nome do Pagador</Label>
-                    <Input
-                      id="nome-pagador"
-                      value={nomePagador}
-                      onChange={(e) => setNomePagador(e.target.value)}
-                      placeholder="Nome completo"
-                      required
-                    />
-                  </div>
-
-                  <div>
                     <Label htmlFor="aluno">Aluno(a)</Label>
                     <Select value={alunoId} onValueChange={handleAlunoChange}>
                       <SelectTrigger id="aluno">
-                        <SelectValue placeholder="Selecione o aluno" />
+                        <SelectValue placeholder="Selecione o aluno primeiro" />
                       </SelectTrigger>
                       <SelectContent className="bg-background">
                         {alunos.map((aluno) => (
@@ -278,6 +279,23 @@ const LivroCaixa = () => {
                         ))}
                       </SelectContent>
                     </Select>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Selecione o aluno para preencher automaticamente o pagador
+                    </p>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="nome-pagador">Nome do Pagador</Label>
+                    <Input
+                      id="nome-pagador"
+                      value={nomePagador}
+                      onChange={(e) => setNomePagador(e.target.value)}
+                      placeholder="Será preenchido automaticamente"
+                      required
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Você pode editar se outra pessoa estiver pagando
+                    </p>
                   </div>
 
                   <div>

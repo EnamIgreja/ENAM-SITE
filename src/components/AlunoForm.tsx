@@ -256,6 +256,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
                 <SelectItem value="Dança">Dança</SelectItem>
                 <SelectItem value="Taekwondo">Taekwondo</SelectItem>
                 <SelectItem value="Canto">Canto</SelectItem>
+                <SelectItem value="Instrumentos">Instrumentos</SelectItem>
               </SelectContent>
             </Select>
           </div>

@@ -72,6 +72,10 @@ All colors MUST be HSL.
     --taekwondo: 0 70% 55%;
     --taekwondo-light: 0 70% 95%;
     --taekwondo-foreground: 0 70% 25%;
+    
+    --instrumentos: 45 100% 50%;
+    --instrumentos-light: 45 100% 95%;
+    --instrumentos-foreground: 45 100% 25%;
   }
 
   .dark {
@@ -128,6 +132,10 @@ All colors MUST be HSL.
     --taekwondo: 0 70% 60%;
     --taekwondo-light: 0 40% 15%;
     --taekwondo-foreground: 0 70% 90%;
+    
+    --instrumentos: 45 100% 60%;
+    --instrumentos-light: 45 50% 15%;
+    --instrumentos-foreground: 45 100% 90%;
   }
 }
 

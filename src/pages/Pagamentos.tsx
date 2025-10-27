@@ -284,6 +284,11 @@ ${boletoUrl}
           bg: 'bg-[hsl(var(--taekwondo-light))]',
           border: 'border-l-4 border-l-[hsl(var(--taekwondo))]',
         };
+      case 'Instrumentos':
+        return {
+          bg: 'bg-[hsl(var(--instrumentos-light))]',
+          border: 'border-l-4 border-l-[hsl(var(--instrumentos))]',
+        };
       default:
         return {
           bg: '',
@@ -551,6 +556,7 @@ ${boletoUrl}
                 <SelectItem value="Dança">Dança</SelectItem>
                 <SelectItem value="Canto">Canto</SelectItem>
                 <SelectItem value="Taekwondo">Taekwondo</SelectItem>
+                <SelectItem value="Instrumentos">Instrumentos</SelectItem>
               </SelectContent>
             </Select>
           </div>

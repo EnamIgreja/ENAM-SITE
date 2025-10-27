@@ -118,6 +118,7 @@ const TurmaManager = ({ open, onOpenChange }: TurmaManagerProps) => {
                   <SelectItem value="Dança">Dança</SelectItem>
                   <SelectItem value="Taekwondo">Taekwondo</SelectItem>
                   <SelectItem value="Canto">Canto</SelectItem>
+                  <SelectItem value="Instrumentos">Instrumentos</SelectItem>
                 </SelectContent>
               </Select>
             </div>

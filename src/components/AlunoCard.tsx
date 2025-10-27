@@ -42,6 +42,13 @@ const AlunoCard = ({ aluno, onEdit, onDelete }: AlunoCardProps) => {
           icon: 'text-[hsl(var(--taekwondo))]',
           badge: 'bg-[hsl(var(--taekwondo))] text-white hover:bg-[hsl(var(--taekwondo))]'
         };
+      case 'Instrumentos':
+        return {
+          border: 'border-l-4 border-l-[hsl(var(--instrumentos))]',
+          bg: 'bg-[hsl(var(--instrumentos-light))]',
+          icon: 'text-[hsl(var(--instrumentos))]',
+          badge: 'bg-[hsl(var(--instrumentos))] text-white hover:bg-[hsl(var(--instrumentos))]'
+        };
       default:
         return {
           border: 'border-l-4 border-l-primary',

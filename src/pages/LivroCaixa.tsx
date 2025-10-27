@@ -750,12 +750,8 @@ const LivroCaixa = () => {
                       const turmaNome = entry.pagamentos?.alunos?.turmas?.nome || "-";
                       const isEntrada = entry.tipo_movimento === "ENTRADA";
                       
-                      // Extrair o número do mês da mensalidade
-                      let mensalidadeNumero = "-";
-                      if (entry.pagamentos?.mes_referencia) {
-                        const mesReferencia = new Date(entry.pagamentos.mes_referencia);
-                        mensalidadeNumero = `Mensalidade ${mesReferencia.getMonth() + 1}`;
-                      }
+                      // Usar o mês da movimentação (mes_caixa) para mostrar o número da mensalidade
+                      const mensalidadeNumero = isEntrada && entry.pagamentos ? `Mensalidade ${entry.mes_caixa}` : "-";
                       
                       return (
                         <TableRow key={entry.id}>

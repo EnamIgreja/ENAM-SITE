@@ -537,7 +537,7 @@ const LivroCaixa = () => {
                       return (
                         <TableRow key={entry.id}>
                           <TableCell className="whitespace-nowrap">
-                            {format(new Date(entry.data_movimento), "dd/MM/yyyy")}
+                            {entry.data_movimento.split('-').reverse().join('/')}
                           </TableCell>
                           <TableCell>{entry.pagador}</TableCell>
                           <TableCell>Mês {entry.mes_caixa}</TableCell>

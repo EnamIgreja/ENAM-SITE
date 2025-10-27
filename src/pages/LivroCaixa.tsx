@@ -487,11 +487,20 @@ const LivroCaixa = () => {
                           mode="single"
                           selected={dataMovimento}
                           onSelect={setDataMovimento}
+                          disabled={(date) => {
+                            const mesAtual = selectedMes;
+                            const anoAtual = selectedAno;
+                            return date.getMonth() + 1 !== mesAtual || date.getFullYear() !== anoAtual;
+                          }}
+                          defaultMonth={new Date(selectedAno, selectedMes - 1)}
                           initialFocus
                           className={cn("p-3 pointer-events-auto")}
                         />
                       </PopoverContent>
                     </Popover>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Data restrita a {mesNome}/{selectedAno}
+                    </p>
                   </div>
 
                   {tipoMovimento === "ENTRADA" ? (

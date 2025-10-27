@@ -98,10 +98,13 @@ const LivroCaixa = () => {
   
   // Form
   const [showForm, setShowForm] = useState(false);
+  const [tipoMovimento, setTipoMovimento] = useState<"ENTRADA" | "SAIDA">("ENTRADA");
   const [nomePagador, setNomePagador] = useState("");
   const [alunoId, setAlunoId] = useState("");
   const [formaPagamento, setFormaPagamento] = useState("");
   const [valorCalculado, setValorCalculado] = useState<number | null>(null);
+  const [valorManual, setValorManual] = useState("");
+  const [descricaoManual, setDescricaoManual] = useState("");
   const [entryToDelete, setEntryToDelete] = useState<string | null>(null);
 
   useEffect(() => {
@@ -144,16 +147,22 @@ const LivroCaixa = () => {
   const fetchSaldoGeral = async () => {
     const { data, error } = await supabase
       .from("caixa")
-      .select("valor")
-      .eq("tipo_movimento", "ENTRADA");
+      .select("tipo_movimento, valor");
 
     if (error) {
       console.error("Erro ao buscar saldo geral:", error);
       return;
     }
 
-    const total = (data || []).reduce((acc, entry) => acc + Number(entry.valor), 0);
-    setSaldoTotalGeral(total);
+    const entradas = (data || [])
+      .filter(entry => entry.tipo_movimento === "ENTRADA")
+      .reduce((acc, entry) => acc + Number(entry.valor), 0);
+    
+    const saidas = (data || [])
+      .filter(entry => entry.tipo_movimento === "SAIDA")
+      .reduce((acc, entry) => acc + Number(entry.valor), 0);
+
+    setSaldoTotalGeral(entradas - saidas);
   };
 
   const calcularValor = (modalidade: string): number => {
@@ -215,12 +224,11 @@ const LivroCaixa = () => {
       `)
       .eq("mes_caixa", selectedMes)
       .eq("ano_caixa", selectedAno)
-      .eq("tipo_movimento", "ENTRADA")
       .order("created_at", { ascending: false });
 
     if (error) {
       toast({
-        title: "Erro ao carregar entradas",
+        title: "Erro ao carregar movimentações",
         description: error.message,
         variant: "destructive",
       });
@@ -232,6 +240,49 @@ const LivroCaixa = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (tipoMovimento === "SAIDA") {
+      if (!descricaoManual || !valorManual) {
+        toast({
+          title: "Preencha todos os campos",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const { error } = await supabase.from("caixa").insert({
+        tipo_movimento: "SAIDA",
+        valor: parseFloat(valorManual),
+        data_movimento: new Date().toISOString().split('T')[0],
+        descricao: descricaoManual,
+        pagador: nomePagador || "N/A",
+        mes_caixa: selectedMes,
+        ano_caixa: selectedAno,
+      });
+
+      setSubmitting(false);
+
+      if (error) {
+        toast({
+          title: "Erro ao adicionar saída",
+          description: error.message,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      toast({
+        title: "Saída adicionada com sucesso",
+      });
+
+      setNomePagador("");
+      setValorManual("");
+      setDescricaoManual("");
+      setShowForm(false);
+      fetchEntries();
+      fetchSaldoGeral();
+      return;
+    }
     
     if (!nomePagador || !alunoId || !formaPagamento || valorCalculado === null) {
       toast({
@@ -369,13 +420,35 @@ const LivroCaixa = () => {
         {showForm && (
           <Card className="mb-6">
             <CardHeader>
-              <CardTitle>Nova Entrada - {mesNome}/{selectedAno}</CardTitle>
+              <CardTitle>Nova Movimentação - {mesNome}/{selectedAno}</CardTitle>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="aluno">Aluno(a)</Label>
+                    <Label htmlFor="tipo">Tipo de Movimentação</Label>
+                    <Select value={tipoMovimento} onValueChange={(value: "ENTRADA" | "SAIDA") => {
+                      setTipoMovimento(value);
+                      setAlunoId("");
+                      setNomePagador("");
+                      setValorCalculado(null);
+                      setValorManual("");
+                      setDescricaoManual("");
+                    }}>
+                      <SelectTrigger id="tipo">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="bg-background">
+                        <SelectItem value="ENTRADA">Entrada</SelectItem>
+                        <SelectItem value="SAIDA">Saída</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {tipoMovimento === "ENTRADA" ? (
+                    <>
+                      <div>
+                        <Label htmlFor="aluno">Aluno(a)</Label>
                     <Select value={alunoId} onValueChange={handleAlunoChange}>
                       <SelectTrigger id="aluno">
                         <SelectValue placeholder="Selecione o aluno primeiro" />
@@ -433,6 +506,44 @@ const LivroCaixa = () => {
                       Valor calculado automaticamente pela modalidade
                     </p>
                   </div>
+                    </>
+                  ) : (
+                    <>
+                      <div>
+                        <Label htmlFor="descricao-saida">Descrição</Label>
+                        <Input
+                          id="descricao-saida"
+                          value={descricaoManual}
+                          onChange={(e) => setDescricaoManual(e.target.value)}
+                          placeholder="Ex: Aluguel, Materiais, etc"
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <Label htmlFor="valor-saida">Valor</Label>
+                        <Input
+                          id="valor-saida"
+                          type="number"
+                          step="0.01"
+                          value={valorManual}
+                          onChange={(e) => setValorManual(e.target.value)}
+                          placeholder="0.00"
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <Label htmlFor="pagador-saida">Beneficiário (Opcional)</Label>
+                        <Input
+                          id="pagador-saida"
+                          value={nomePagador}
+                          onChange={(e) => setNomePagador(e.target.value)}
+                          placeholder="Para quem foi pago"
+                        />
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 <Button type="submit" disabled={submitting}>
@@ -523,7 +634,7 @@ const LivroCaixa = () => {
                   📅 Saldo do Mês - {mesNome}/{selectedAno}
                 </p>
                 <p className="text-4xl font-bold text-emerald-600 dark:text-emerald-400">
-                  R$ {entries.reduce((acc, entry) => acc + Number(entry.valor), 0).toFixed(2)}
+                  R$ {(entries.filter(e => e.tipo_movimento === "ENTRADA").reduce((acc, entry) => acc + Number(entry.valor), 0) - entries.filter(e => e.tipo_movimento === "SAIDA").reduce((acc, entry) => acc + Number(entry.valor), 0)).toFixed(2)}
                 </p>
               </div>
               <div className="text-right">
@@ -540,9 +651,9 @@ const LivroCaixa = () => {
         <Card>
           <CardHeader>
             <CardTitle>
-              Entradas de {mesNome}/{selectedAno}
+              Movimentações de {mesNome}/{selectedAno}
               <span className="ml-2 text-sm font-normal text-muted-foreground">
-                ({entries.length} {entries.length === 1 ? "entrada" : "entradas"})
+                ({entries.length} {entries.length === 1 ? "movimentação" : "movimentações"})
               </span>
             </CardTitle>
           </CardHeader>
@@ -553,7 +664,7 @@ const LivroCaixa = () => {
               </div>
             ) : entries.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
-                Nenhuma entrada registrada para este mês
+                Nenhuma movimentação registrada para este mês
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -561,36 +672,37 @@ const LivroCaixa = () => {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Data</TableHead>
-                      <TableHead>Nome do Pagador</TableHead>
-                      <TableHead>Mensalidade</TableHead>
-                      <TableHead>Nome do Aluno(a)</TableHead>
+                      <TableHead>Tipo</TableHead>
+                      <TableHead>Descrição</TableHead>
+                      <TableHead>Pagador/Beneficiário</TableHead>
+                      <TableHead>Aluno(a)</TableHead>
                       <TableHead>Turma</TableHead>
                       <TableHead>Valor</TableHead>
-                      <TableHead>Forma de Pagamento</TableHead>
                       <TableHead className="w-[80px]">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {entries.map((entry) => {
-                      const alunoNome = entry.pagamentos?.alunos?.nome_aluno || "N/A";
-                      const turmaNome = entry.pagamentos?.alunos?.turmas?.nome || "N/A";
+                      const alunoNome = entry.pagamentos?.alunos?.nome_aluno || "-";
+                      const turmaNome = entry.pagamentos?.alunos?.turmas?.nome || "-";
+                      const isEntrada = entry.tipo_movimento === "ENTRADA";
                       
                       return (
                         <TableRow key={entry.id}>
                           <TableCell className="whitespace-nowrap">
                             {entry.data_movimento.split('-').reverse().join('/')}
                           </TableCell>
-                          <TableCell>{entry.pagador}</TableCell>
-                          <TableCell>Mês {entry.mes_caixa}</TableCell>
-                          <TableCell>{alunoNome}</TableCell>
-                          <TableCell>{turmaNome}</TableCell>
-                          <TableCell className="font-semibold text-green-600">
-                            R$ {Number(entry.valor).toFixed(2)}
-                          </TableCell>
                           <TableCell>
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${isEntrada ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                               {entry.tipo_movimento}
                             </span>
+                          </TableCell>
+                          <TableCell>{entry.descricao}</TableCell>
+                          <TableCell>{entry.pagador || "-"}</TableCell>
+                          <TableCell>{alunoNome}</TableCell>
+                          <TableCell>{turmaNome}</TableCell>
+                          <TableCell className={`font-semibold ${isEntrada ? 'text-green-600' : 'text-red-600'}`}>
+                            {isEntrada ? '+' : '-'} R$ {Number(entry.valor).toFixed(2)}
                           </TableCell>
                           <TableCell>
                             <Button

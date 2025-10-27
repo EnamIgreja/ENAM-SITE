@@ -17,36 +17,30 @@ export type Database = {
       alunos: {
         Row: {
           created_at: string
-          data_matricula: string
           id: string
           maior_de_idade: boolean
           nome_aluno: string
           nome_responsavel: string | null
-          telefone_celular: string
-          turma_id: string
-          updated_at: string
+          telefone_celular: string | null
+          turma_id: string | null
         }
         Insert: {
           created_at?: string
-          data_matricula?: string
           id?: string
           maior_de_idade?: boolean
           nome_aluno: string
           nome_responsavel?: string | null
-          telefone_celular: string
-          turma_id: string
-          updated_at?: string
+          telefone_celular?: string | null
+          turma_id?: string | null
         }
         Update: {
           created_at?: string
-          data_matricula?: string
           id?: string
           maior_de_idade?: boolean
           nome_aluno?: string
           nome_responsavel?: string | null
-          telefone_celular?: string
-          turma_id?: string
-          updated_at?: string
+          telefone_celular?: string | null
+          turma_id?: string | null
         }
         Relationships: [
           {
@@ -58,41 +52,82 @@ export type Database = {
           },
         ]
       }
+      caixa: {
+        Row: {
+          ano_caixa: number
+          created_at: string
+          data_movimento: string
+          descricao: string
+          id: string
+          mes_caixa: number
+          pagador: string | null
+          pagamento_id: string | null
+          tipo_movimento: string
+          valor: number
+        }
+        Insert: {
+          ano_caixa: number
+          created_at?: string
+          data_movimento: string
+          descricao: string
+          id?: string
+          mes_caixa: number
+          pagador?: string | null
+          pagamento_id?: string | null
+          tipo_movimento: string
+          valor: number
+        }
+        Update: {
+          ano_caixa?: number
+          created_at?: string
+          data_movimento?: string
+          descricao?: string
+          id?: string
+          mes_caixa?: number
+          pagador?: string | null
+          pagamento_id?: string | null
+          tipo_movimento?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "caixa_pagamento_id_fkey"
+            columns: ["pagamento_id"]
+            isOneToOne: false
+            referencedRelation: "pagamentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       livro_caixa: {
         Row: {
           aluno_id: string
           ano_referencia: number
-          created_at: string
           data_registro: string
           forma_pagamento: string
           id: string
           mes_referencia: number
           nome_pagador: string
-          updated_at: string
           valor: number
         }
         Insert: {
           aluno_id: string
           ano_referencia: number
-          created_at?: string
           data_registro?: string
           forma_pagamento: string
           id?: string
           mes_referencia: number
           nome_pagador: string
-          updated_at?: string
-          valor?: number
+          valor: number
         }
         Update: {
           aluno_id?: string
           ano_referencia?: number
-          created_at?: string
           data_registro?: string
           forma_pagamento?: string
           id?: string
           mes_referencia?: number
           nome_pagador?: string
-          updated_at?: string
           valor?: number
         }
         Relationships: [
@@ -105,38 +140,6 @@ export type Database = {
           },
         ]
       }
-      notificacoes_cobranca: {
-        Row: {
-          created_at: string
-          data_envio: string
-          id: string
-          pagamento_id: string
-          status: string
-        }
-        Insert: {
-          created_at?: string
-          data_envio?: string
-          id?: string
-          pagamento_id: string
-          status: string
-        }
-        Update: {
-          created_at?: string
-          data_envio?: string
-          id?: string
-          pagamento_id?: string
-          status?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "notificacoes_cobranca_pagamento_id_fkey"
-            columns: ["pagamento_id"]
-            isOneToOne: false
-            referencedRelation: "pagamentos"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       pagamentos: {
         Row: {
           aluno_id: string
@@ -144,6 +147,7 @@ export type Database = {
           comprovante_url: string | null
           created_at: string
           data_pagamento: string | null
+          data_recebimento: string | null
           data_vencimento: string | null
           id: string
           mes_referencia: string
@@ -152,6 +156,7 @@ export type Database = {
           updated_at: string
           valor: number
           valor_pago: number | null
+          valor_recebido: number | null
         }
         Insert: {
           aluno_id: string
@@ -159,6 +164,7 @@ export type Database = {
           comprovante_url?: string | null
           created_at?: string
           data_pagamento?: string | null
+          data_recebimento?: string | null
           data_vencimento?: string | null
           id?: string
           mes_referencia: string
@@ -167,6 +173,7 @@ export type Database = {
           updated_at?: string
           valor?: number
           valor_pago?: number | null
+          valor_recebido?: number | null
         }
         Update: {
           aluno_id?: string
@@ -174,6 +181,7 @@ export type Database = {
           comprovante_url?: string | null
           created_at?: string
           data_pagamento?: string | null
+          data_recebimento?: string | null
           data_vencimento?: string | null
           id?: string
           mes_referencia?: string
@@ -182,6 +190,7 @@ export type Database = {
           updated_at?: string
           valor?: number
           valor_pago?: number | null
+          valor_recebido?: number | null
         }
         Relationships: [
           {
@@ -203,7 +212,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
-          modalidade?: string
+          modalidade: string
           nome: string
         }
         Update: {

@@ -35,6 +35,7 @@ import {
 import UploadBoletoDialog from "@/components/UploadBoletoDialog";
 import { UploadComprovanteDialog } from "@/components/UploadComprovanteDialog";
 import { Upload } from "lucide-react";
+import { ConfirmacaoBaixaDialog } from "@/components/ConfirmacaoBaixaDialog";
 
 interface Aluno {
   id: string;
@@ -42,6 +43,8 @@ interface Aluno {
   created_at: string;
   telefone_celular?: string;
   turma_id: string;
+  nome_responsavel?: string;
+  maior_de_idade?: boolean;
   turmas?: {
     nome: string;
     modalidade: string;
@@ -53,12 +56,15 @@ interface Pagamento {
   aluno_id: string;
   mes_referencia: string;
   status: string;
+  valor: number;
   boleto_url?: string;
   data_vencimento?: string;
   comprovante_url?: string;
   data_pagamento?: string;
   valor_pago?: number;
   nome_pagador?: string;
+  valor_recebido?: number;
+  data_recebimento?: string;
 }
 
 const meses = [
@@ -103,6 +109,16 @@ const Pagamentos = () => {
   const [filtroTurma, setFiltroTurma] = useState<string>("todas");
   const [turmas, setTurmas] = useState<Array<{ id: string; nome: string; modalidade: string }>>([]);
   const anoAtual = new Date().getFullYear();
+  
+  // Estados para o modal de confirmação de baixa
+  const [confirmacaoBaixaOpen, setConfirmacaoBaixaOpen] = useState(false);
+  const [baixaPendente, setBaixaPendente] = useState<{
+    alunoId: string;
+    mes: number;
+    novoStatus: string;
+    pagamentoId?: string;
+    valorOriginal: number;
+  } | null>(null);
 
   useEffect(() => {
     fetchData();
@@ -113,7 +129,7 @@ const Pagamentos = () => {
 
     const { data: alunosData, error: alunosError } = await supabase
       .from("alunos")
-      .select("id, nome_aluno, created_at, telefone_celular, turma_id, turmas(nome, modalidade)")
+      .select("id, nome_aluno, created_at, telefone_celular, turma_id, nome_responsavel, maior_de_idade, turmas(nome, modalidade)")
       .order("nome_aluno");
 
     if (alunosError) {
@@ -135,7 +151,7 @@ const Pagamentos = () => {
 
     const { data: pagamentosData, error: pagamentosError } = await supabase
       .from("pagamentos")
-      .select("id, aluno_id, mes_referencia, status, boleto_url, data_vencimento, comprovante_url, data_pagamento, valor_pago, nome_pagador")
+      .select("id, aluno_id, mes_referencia, status, valor, boleto_url, data_vencimento, comprovante_url, data_pagamento, valor_pago, nome_pagador, valor_recebido, data_recebimento")
       .gte("mes_referencia", `${anoAtual}-01-01`)
       .lte("mes_referencia", `${anoAtual}-12-31`);
 
@@ -328,15 +344,33 @@ ${boletoUrl}
     mes: number,
     novoStatus: string
   ) => {
+    // Se mudou para pago, abrir modal de confirmação
+    if (novoStatus === "pago_boleto" || novoStatus === "pago_pix") {
+      const mesFormatado = `${anoAtual}-${String(mes).padStart(2, "0")}-01`;
+      const pagamentoId = getPagamentoId(alunoId, mes);
+      const pagamento = pagamentos.find(
+        (p) => p.aluno_id === alunoId && p.mes_referencia === mesFormatado
+      );
+      
+      const valorOriginal = pagamento?.valor || 100;
+      
+      setBaixaPendente({
+        alunoId,
+        mes,
+        novoStatus,
+        pagamentoId,
+        valorOriginal,
+      });
+      setConfirmacaoBaixaOpen(true);
+      return;
+    }
+
+    // Para outros status, atualizar diretamente
     const mesFormatado = `${anoAtual}-${String(mes).padStart(2, "0")}-01`;
     const pagamentoId = getPagamentoId(alunoId, mes);
 
     if (pagamentoId) {
-      // Se mudou para pago, remove o boleto
       const updateData: any = { status: novoStatus };
-      if (novoStatus === "pago_boleto" || novoStatus === "pago_pix") {
-        updateData.boleto_url = null;
-      }
 
       const { error } = await supabase
         .from("pagamentos")
@@ -348,7 +382,6 @@ ${boletoUrl}
         return;
       }
 
-      // Atualiza estado local sem refetch
       setPagamentos(prev => 
         prev.map(p => p.id === pagamentoId ? { ...p, ...updateData } : p)
       );
@@ -365,13 +398,114 @@ ${boletoUrl}
         return;
       }
 
-      // Adiciona ao estado local sem refetch
       if (data) {
         setPagamentos(prev => [...prev, ...data]);
       }
     }
 
     toast.success("Status atualizado!");
+  };
+
+  const confirmarBaixa = async (valorRecebido: number, dataRecebimento: string) => {
+    if (!baixaPendente) return;
+
+    const { alunoId, mes, novoStatus, pagamentoId } = baixaPendente;
+    const mesFormatado = `${anoAtual}-${String(mes).padStart(2, "0")}-01`;
+
+    try {
+      let finalPagamentoId = pagamentoId;
+
+      // Obter dados do aluno
+      const aluno = alunos.find(a => a.id === alunoId);
+      if (!aluno) {
+        toast.error("Aluno não encontrado");
+        return;
+      }
+
+      // Determinar o pagador
+      const pagador = aluno.maior_de_idade 
+        ? aluno.nome_aluno 
+        : (aluno.nome_responsavel || aluno.nome_aluno);
+
+      // Obter nome do mês
+      const mesNome = meses.find(m => m.numero === mes)?.nome || `Mês ${mes}`;
+
+      if (finalPagamentoId) {
+        // Atualizar pagamento existente
+        const updateData: any = {
+          status: novoStatus,
+          valor_recebido: valorRecebido,
+          data_recebimento: dataRecebimento,
+          boleto_url: null,
+        };
+
+        const { error } = await supabase
+          .from("pagamentos")
+          .update(updateData)
+          .eq("id", finalPagamentoId);
+
+        if (error) {
+          toast.error("Erro ao atualizar pagamento");
+          return;
+        }
+
+        setPagamentos(prev =>
+          prev.map(p => p.id === finalPagamentoId ? { ...p, ...updateData } : p)
+        );
+      } else {
+        // Criar novo pagamento
+        const { data, error } = await supabase
+          .from("pagamentos")
+          .insert({
+            aluno_id: alunoId,
+            mes_referencia: mesFormatado,
+            status: novoStatus,
+            valor: valorRecebido,
+            valor_recebido: valorRecebido,
+            data_recebimento: dataRecebimento,
+          })
+          .select()
+          .single();
+
+        if (error) {
+          toast.error("Erro ao criar pagamento");
+          return;
+        }
+
+        if (data) {
+          finalPagamentoId = data.id;
+          setPagamentos(prev => [...prev, data]);
+        }
+      }
+
+      // Criar registro no Livro Caixa
+      const dataRecebimentoObj = new Date(dataRecebimento);
+      const mesCaixa = dataRecebimentoObj.getMonth() + 1;
+      const anoCaixa = dataRecebimentoObj.getFullYear();
+
+      const { error: caixaError } = await supabase.from("caixa").insert({
+        tipo_movimento: "ENTRADA",
+        valor: valorRecebido,
+        data_movimento: dataRecebimento,
+        descricao: `Mensalidade de ${mesNome} - Aluno: ${aluno.nome_aluno}`,
+        pagador: pagador,
+        mes_caixa: mesCaixa,
+        ano_caixa: anoCaixa,
+        pagamento_id: finalPagamentoId,
+      });
+
+      if (caixaError) {
+        console.error("Erro ao criar entrada no caixa:", caixaError);
+        toast.error("Pagamento atualizado, mas erro ao registrar no Livro Caixa");
+        return;
+      }
+
+      toast.success("Baixa realizada e registrada no Livro Caixa!");
+      setBaixaPendente(null);
+    } catch (error) {
+      console.error("Erro ao confirmar baixa:", error);
+      toast.error("Erro ao processar baixa");
+    }
   };
 
   // Filtrar alunos
@@ -716,6 +850,13 @@ ${boletoUrl}
           pagamentoId={getPagamentoId(selectedAluno.id, selectedAluno.mes)}
         />
       )}
+
+      <ConfirmacaoBaixaDialog
+        open={confirmacaoBaixaOpen}
+        onOpenChange={setConfirmacaoBaixaOpen}
+        valorOriginal={baixaPendente?.valorOriginal || 100}
+        onConfirm={confirmarBaixa}
+      />
     </div>
   );
 };

@@ -16,6 +16,7 @@ interface ConfirmacaoBaixaDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   valorOriginal: number;
+  modalidade?: string;
   onConfirm: (valorRecebido: number, dataRecebimento: string) => Promise<void>;
 }
 
@@ -23,8 +24,21 @@ export function ConfirmacaoBaixaDialog({
   open,
   onOpenChange,
   valorOriginal,
+  modalidade,
   onConfirm,
 }: ConfirmacaoBaixaDialogProps) {
+  const getValorPorModalidade = (mod?: string) => {
+    switch (mod) {
+      case 'Taekwondo':
+        return 80;
+      case 'Dança':
+        return 100;
+      case 'Canto':
+        return 100;
+      default:
+        return 100;
+    }
+  };
   const [valorRecebido, setValorRecebido] = useState(valorOriginal);
   const [dataRecebimento, setDataRecebimento] = useState("");
   const [loading, setLoading] = useState(false);
@@ -32,13 +46,14 @@ export function ConfirmacaoBaixaDialog({
   // Atualizar valor quando o dialog abrir ou valor original mudar
   useEffect(() => {
     if (open) {
-      setValorRecebido(valorOriginal);
+      const valorPadrao = getValorPorModalidade(modalidade);
+      setValorRecebido(valorPadrao);
       // Definir data atual como padrão
       const hoje = new Date();
       const dataFormatada = hoje.toISOString().split('T')[0];
       setDataRecebimento(dataFormatada);
     }
-  }, [open, valorOriginal]);
+  }, [open, modalidade]);
 
   const handleConfirm = async () => {
     if (!dataRecebimento || valorRecebido <= 0) {

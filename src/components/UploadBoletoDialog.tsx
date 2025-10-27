@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
@@ -18,6 +18,7 @@ interface UploadBoletoDialogProps {
   alunoNome: string;
   mes: number;
   ano: number;
+  modalidade?: string;
   onUploadSuccess: () => void;
 }
 
@@ -26,13 +27,32 @@ const UploadBoletoDialog = ({
   alunoNome,
   mes,
   ano,
+  modalidade,
   onUploadSuccess,
 }: UploadBoletoDialogProps) => {
+  const getValorPorModalidade = (mod?: string) => {
+    switch (mod) {
+      case 'Taekwondo':
+        return '80.00';
+      case 'Dança':
+        return '100.00';
+      case 'Canto':
+        return '100.00';
+      default:
+        return '100.00';
+    }
+  };
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [dataVencimento, setDataVencimento] = useState("");
-  const [valor, setValor] = useState("100.00");
+  const [valor, setValor] = useState(getValorPorModalidade(modalidade));
+
+  useEffect(() => {
+    if (open) {
+      setValor(getValorPorModalidade(modalidade));
+    }
+  }, [open, modalidade]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];

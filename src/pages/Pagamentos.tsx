@@ -118,6 +118,7 @@ const Pagamentos = () => {
     novoStatus: string;
     pagamentoId?: string;
     valorOriginal: number;
+    modalidade?: string;
   } | null>(null);
 
   useEffect(() => {
@@ -352,6 +353,9 @@ ${boletoUrl}
         (p) => p.aluno_id === alunoId && p.mes_referencia === mesFormatado
       );
       
+      const aluno = alunos.find(a => a.id === alunoId);
+      const modalidade = aluno?.turmas?.modalidade;
+      
       const valorOriginal = pagamento?.valor || 100;
       
       setBaixaPendente({
@@ -360,6 +364,7 @@ ${boletoUrl}
         novoStatus,
         pagamentoId,
         valorOriginal,
+        modalidade,
       });
       setConfirmacaoBaixaOpen(true);
       return;
@@ -709,6 +714,7 @@ ${boletoUrl}
                                     alunoNome={aluno.nome_aluno}
                                     mes={mes.numero}
                                     ano={anoAtual}
+                                    modalidade={aluno.turmas?.modalidade}
                                     onUploadSuccess={fetchData}
                                   />
                                 )}
@@ -855,6 +861,7 @@ ${boletoUrl}
         open={confirmacaoBaixaOpen}
         onOpenChange={setConfirmacaoBaixaOpen}
         valorOriginal={baixaPendente?.valorOriginal || 100}
+        modalidade={baixaPendente?.modalidade}
         onConfirm={confirmarBaixa}
       />
     </div>

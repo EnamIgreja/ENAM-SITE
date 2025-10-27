@@ -324,7 +324,7 @@ ${boletoUrl}
       if (pagamentoId) {
         const { error: updateError } = await supabase
           .from("pagamentos")
-          .update({ boleto_url: null })
+          .update({ boleto_url: null, data_vencimento: null })
           .eq("id", pagamentoId);
 
         if (updateError) {
@@ -334,7 +334,7 @@ ${boletoUrl}
 
         // Atualizar estado local
         setPagamentos(prev =>
-          prev.map(p => p.id === pagamentoId ? { ...p, boleto_url: null } : p)
+          prev.map(p => p.id === pagamentoId ? { ...p, boleto_url: null, data_vencimento: undefined } : p)
         );
 
         toast.success("Boleto removido com sucesso!");

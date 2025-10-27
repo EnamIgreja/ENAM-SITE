@@ -9,6 +9,7 @@ interface AlunoCardProps {
     nome_aluno: string;
     nome_responsavel: string;
     maior_de_idade: boolean;
+    bolsista: boolean;
     turma: {
       nome: string;
       modalidade: string;
@@ -70,9 +71,16 @@ const AlunoCard = ({ aluno, onEdit, onDelete }: AlunoCardProps) => {
               <div className="flex-1">
                 <p className="text-sm text-muted-foreground">Aluno</p>
                 <p className="font-semibold">{aluno.nome_aluno}</p>
-                {aluno.maior_de_idade && (
-                  <Badge variant="outline" className="mt-1">Maior de Idade</Badge>
-                )}
+                <div className="flex gap-1 mt-1 flex-wrap">
+                  {aluno.maior_de_idade && (
+                    <Badge variant="outline">Maior de Idade</Badge>
+                  )}
+                  {aluno.bolsista && (
+                    <Badge variant="secondary" className="bg-amber-500/10 text-amber-600 border-amber-500/20 dark:text-amber-400">
+                      Bolsista
+                    </Badge>
+                  )}
+                </div>
               </div>
             </div>
             {!aluno.maior_de_idade && aluno.nome_responsavel && (

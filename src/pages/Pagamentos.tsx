@@ -45,6 +45,7 @@ interface Aluno {
   turma_id: string;
   nome_responsavel?: string;
   maior_de_idade?: boolean;
+  bolsista?: boolean;
   turmas?: {
     nome: string;
     modalidade: string;
@@ -130,7 +131,7 @@ const Pagamentos = () => {
 
     const { data: alunosData, error: alunosError } = await supabase
       .from("alunos")
-      .select("id, nome_aluno, created_at, telefone_celular, turma_id, nome_responsavel, maior_de_idade, turmas(nome, modalidade)")
+      .select("id, nome_aluno, created_at, telefone_celular, turma_id, nome_responsavel, maior_de_idade, bolsista, turmas(nome, modalidade)")
       .order("nome_aluno");
 
     if (alunosError) {
@@ -609,6 +610,20 @@ ${boletoUrl}
                       {aluno.nome_aluno}
                     </TableCell>
                     {meses.map((mes) => {
+                      // Se o aluno é bolsista, mostrar "Isento"
+                      if (aluno.bolsista) {
+                        return (
+                          <TableCell 
+                            key={mes.numero} 
+                            className="text-center p-2"
+                          >
+                            <Badge variant="secondary" className="bg-amber-500/10 text-amber-600 border-amber-500/20 dark:text-amber-400">
+                              Isento
+                            </Badge>
+                          </TableCell>
+                        );
+                      }
+
                       const status = getPagamentoStatus(aluno.id, mes.numero);
                       const boletoUrl = getBoletoUrl(aluno.id, mes.numero);
                       const dataVencimento = getDataVencimento(aluno.id, mes.numero);

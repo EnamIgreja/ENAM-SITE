@@ -40,6 +40,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
   const [modalidade, setModalidade] = useState("");
   const [turmaId, setTurmaId] = useState("");
   const [maiorDeIdade, setMaiorDeIdade] = useState(false);
+  const [bolsista, setBolsista] = useState(false);
   const [turmas, setTurmas] = useState<Array<{ id: string; nome: string; modalidade: string }>>([]);
   const [loading, setLoading] = useState(false);
 
@@ -94,6 +95,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
       setTelefoneCelular(data.telefone_celular || "");
       setTurmaId(data.turma_id);
       setMaiorDeIdade(data.maior_de_idade || false);
+      setBolsista(data.bolsista || false);
       
       // Buscar modalidade da turma
       const { data: turmaData } = await supabase
@@ -116,6 +118,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
     setModalidade("");
     setTurmaId("");
     setMaiorDeIdade(false);
+    setBolsista(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -140,6 +143,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
       telefone_celular: telefoneCelular,
       turma_id: turmaId,
       maior_de_idade: maiorDeIdade,
+      bolsista: bolsista,
     };
 
     if (alunoId) {
@@ -209,6 +213,20 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
               className="text-sm font-normal cursor-pointer"
             >
               Aluno(a) é maior de idade
+            </Label>
+          </div>
+
+          <div className="flex items-center space-x-2">
+            <Checkbox
+              id="bolsista"
+              checked={bolsista}
+              onCheckedChange={(checked) => setBolsista(checked as boolean)}
+            />
+            <Label
+              htmlFor="bolsista"
+              className="text-sm font-normal cursor-pointer"
+            >
+              Aluno(a) é bolsista (não paga mensalidade)
             </Label>
           </div>
 

@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       alunos: {
         Row: {
+          bolsista: boolean
           created_at: string
           id: string
           maior_de_idade: boolean
@@ -25,6 +26,7 @@ export type Database = {
           turma_id: string | null
         }
         Insert: {
+          bolsista?: boolean
           created_at?: string
           id?: string
           maior_de_idade?: boolean
@@ -34,6 +36,7 @@ export type Database = {
           turma_id?: string | null
         }
         Update: {
+          bolsista?: boolean
           created_at?: string
           id?: string
           maior_de_idade?: boolean

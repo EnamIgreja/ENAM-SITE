@@ -89,6 +89,7 @@ const LivroCaixa = () => {
   const [entries, setEntries] = useState<LivroCaixaEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [saldoTotalGeral, setSaldoTotalGeral] = useState(0);
   
   // Filtros
   const currentDate = new Date();
@@ -105,6 +106,7 @@ const LivroCaixa = () => {
 
   useEffect(() => {
     fetchAlunos();
+    fetchSaldoGeral();
   }, []);
 
   useEffect(() => {
@@ -137,6 +139,21 @@ const LivroCaixa = () => {
     }
 
     setAlunos(data || []);
+  };
+
+  const fetchSaldoGeral = async () => {
+    const { data, error } = await supabase
+      .from("caixa")
+      .select("valor")
+      .eq("tipo_movimento", "ENTRADA");
+
+    if (error) {
+      console.error("Erro ao buscar saldo geral:", error);
+      return;
+    }
+
+    const total = (data || []).reduce((acc, entry) => acc + Number(entry.valor), 0);
+    setSaldoTotalGeral(total);
   };
 
   const calcularValor = (modalidade: string): number => {
@@ -300,6 +317,7 @@ const LivroCaixa = () => {
 
     // Reload entries
     fetchEntries();
+    fetchSaldoGeral(); // Atualizar saldo geral também
   };
 
   const handleDeleteEntry = async () => {
@@ -325,6 +343,7 @@ const LivroCaixa = () => {
 
     setEntryToDelete(null);
     fetchEntries();
+    fetchSaldoGeral(); // Atualizar saldo geral também
   };
 
   const mesNome = meses.find((m) => m.num === selectedMes)?.nome || "";
@@ -473,13 +492,35 @@ const LivroCaixa = () => {
           </CardContent>
         </Card>
 
-        {/* Saldo Total */}
+        {/* Saldo Total Geral */}
+        <Card className="mb-6 bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 border-blue-200 dark:border-blue-800">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-muted-foreground mb-1">
+                  💰 Saldo Total Geral (Todos os Meses)
+                </p>
+                <p className="text-5xl font-bold text-blue-600 dark:text-blue-400">
+                  R$ {saldoTotalGeral.toFixed(2)}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-sm text-muted-foreground">Todas as entradas</p>
+                <p className="text-xl font-semibold text-foreground">
+                  desde o início
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Saldo Total Mensal */}
         <Card className="mb-6 bg-gradient-to-r from-emerald-50 to-emerald-100 dark:from-emerald-950 dark:to-emerald-900 border-emerald-200 dark:border-emerald-800">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-muted-foreground mb-1">
-                  Saldo Total - {mesNome}/{selectedAno}
+                  📅 Saldo do Mês - {mesNome}/{selectedAno}
                 </p>
                 <p className="text-4xl font-bold text-emerald-600 dark:text-emerald-400">
                   R$ {entries.reduce((acc, entry) => acc + Number(entry.valor), 0).toFixed(2)}

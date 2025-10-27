@@ -519,7 +519,7 @@ const LivroCaixa = () => {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Data/Hora</TableHead>
+                      <TableHead>Data</TableHead>
                       <TableHead>Nome do Pagador</TableHead>
                       <TableHead>Mensalidade</TableHead>
                       <TableHead>Nome do Aluno(a)</TableHead>
@@ -537,7 +537,7 @@ const LivroCaixa = () => {
                       return (
                         <TableRow key={entry.id}>
                           <TableCell className="whitespace-nowrap">
-                            {format(new Date(entry.created_at), "dd/MM/yyyy HH:mm")}
+                            {format(new Date(entry.data_movimento), "dd/MM/yyyy")}
                           </TableCell>
                           <TableCell>{entry.pagador}</TableCell>
                           <TableCell>Mês {entry.mes_caixa}</TableCell>

@@ -1,22 +1,20 @@
-import { GraduationCap } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import enamLogo from "@/assets/enam-logo.jpg";
 
 const Header = () => {
   const location = useLocation();
 
   return (
-    <header className="border-b bg-gradient-to-r from-primary to-primary">
+    <header className="border-b bg-gradient-to-br from-primary via-primary to-secondary shadow-lg">
       <div className="container mx-auto px-4 py-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-white/10 rounded-lg backdrop-blur-sm">
-              <GraduationCap className="h-8 w-8 text-primary-foreground" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-primary-foreground">ENAM</h1>
-              <p className="text-sm text-primary-foreground/80">Escola Nazarena de Arte de Mossoró</p>
-            </div>
+            <img 
+              src={enamLogo} 
+              alt="ENAM Logo" 
+              className="h-16 w-auto object-contain rounded-lg"
+            />
           </div>
 
           <nav className="flex gap-2">
@@ -25,8 +23,8 @@ const Header = () => {
               className={cn(
                 "px-4 py-2 rounded-lg font-medium transition-colors",
                 location.pathname === "/"
-                  ? "bg-indigo-600 text-white shadow-md"
-                  : "text-white/80 hover:bg-indigo-700 hover:text-white"
+                  ? "bg-secondary text-secondary-foreground shadow-md"
+                  : "text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground"
               )}
             >
               Alunos
@@ -36,8 +34,8 @@ const Header = () => {
               className={cn(
                 "px-4 py-2 rounded-lg font-medium transition-colors",
                 location.pathname === "/pagamentos"
-                  ? "bg-indigo-600 text-white shadow-md"
-                  : "text-white/80 hover:bg-indigo-700 hover:text-white"
+                  ? "bg-secondary text-secondary-foreground shadow-md"
+                  : "text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground"
               )}
             >
               Pagamentos
@@ -47,8 +45,8 @@ const Header = () => {
               className={cn(
                 "px-4 py-2 rounded-lg font-medium transition-colors",
                 location.pathname === "/livro-caixa"
-                  ? "bg-indigo-600 text-white shadow-md"
-                  : "text-white/80 hover:bg-indigo-700 hover:text-white"
+                  ? "bg-secondary text-secondary-foreground shadow-md"
+                  : "text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground"
               )}
             >
               Livro Caixa

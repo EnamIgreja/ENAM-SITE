@@ -13,6 +13,9 @@ interface AlunoCardProps {
     turma: {
       nome: string;
       modalidade: string;
+      professores?: {
+        nome_completo: string;
+      };
     };
   };
   onEdit: (id: string) => void;
@@ -92,13 +95,20 @@ const AlunoCard = ({ aluno, onEdit, onDelete }: AlunoCardProps) => {
                 </div>
               </div>
             )}
-            <div className="flex items-center justify-between gap-2">
-              <Badge className={colors.badge}>
-                {aluno.turma.modalidade}
-              </Badge>
-              <Badge variant="secondary" className="w-fit">
-                {aluno.turma.nome}
-              </Badge>
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <Badge className={colors.badge}>
+                  {aluno.turma.modalidade}
+                </Badge>
+                <Badge variant="secondary" className="w-fit">
+                  {aluno.turma.nome}
+                </Badge>
+              </div>
+              {aluno.turma.professores && (
+                <p className="text-xs text-muted-foreground">
+                  Prof: {aluno.turma.professores.nome_completo}
+                </p>
+              )}
             </div>
           </div>
         </CardContent>

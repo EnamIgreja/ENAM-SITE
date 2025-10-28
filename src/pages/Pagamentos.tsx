@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import Header from "@/components/Header";
+import { useAuth } from "@/hooks/useAuth";
 import {
   Table,
   TableBody,
@@ -98,6 +99,7 @@ const statusColors = {
 } as const;
 
 const Pagamentos = () => {
+  const { loading: authLoading } = useAuth();
   const [alunos, setAlunos] = useState<Aluno[]>([]);
   const [pagamentos, setPagamentos] = useState<Pagamento[]>([]);
   const [loading, setLoading] = useState(true);

@@ -1,9 +1,13 @@
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { LogOut } from "lucide-react";
 import enamLogo from "@/assets/enam-logo.jpg";
+import { useAuth } from "@/hooks/useAuth";
 
 const Header = () => {
   const location = useLocation();
+  const { signOut } = useAuth(false);
 
   return (
     <header className="border-b bg-gradient-to-br from-primary via-primary to-secondary shadow-lg">
@@ -17,7 +21,7 @@ const Header = () => {
             />
           </div>
 
-          <nav className="flex gap-2">
+          <nav className="flex gap-2 items-center">
             <Link
               to="/"
               className={cn(
@@ -51,6 +55,15 @@ const Header = () => {
             >
               Livro Caixa
             </Link>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={signOut}
+              className="ml-2 text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+            >
+              <LogOut className="w-4 h-4 mr-2" />
+              Sair
+            </Button>
           </nav>
         </div>
       </div>

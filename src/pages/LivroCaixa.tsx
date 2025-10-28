@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import Header from "@/components/Header";
+import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -92,6 +93,7 @@ const meses = [
 ];
 
 const LivroCaixa = () => {
+  const { loading: authLoading } = useAuth();
   const { toast } = useToast();
   const [alunos, setAlunos] = useState<Aluno[]>([]);
   const [entries, setEntries] = useState<LivroCaixaEntry[]>([]);

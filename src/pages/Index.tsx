@@ -26,8 +26,10 @@ import TurmaManager from "@/components/TurmaManager";
 import DashboardStats from "@/components/DashboardStats";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
 
 const Index = () => {
+  const { loading: authLoading } = useAuth();
   const [alunos, setAlunos] = useState<any[]>([]);
   const [filteredAlunos, setFilteredAlunos] = useState<any[]>([]);
   const [turmas, setTurmas] = useState<Array<{ id: string; nome: string; modalidade: string }>>([]);

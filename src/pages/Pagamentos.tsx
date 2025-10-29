@@ -447,8 +447,8 @@ ${boletoUrl}
         // Atualizar pagamento existente
         const updateData: any = {
           status: novoStatus,
-          valor_recebido: valorRecebido,
-          data_recebimento: dataRecebimento,
+          valor_pago: valorRecebido,
+          data_pagamento: dataRecebimento,
           boleto_url: null,
         };
 
@@ -474,8 +474,8 @@ ${boletoUrl}
             mes_referencia: mesFormatado,
             status: novoStatus,
             valor: valorRecebido,
-            valor_recebido: valorRecebido,
-            data_recebimento: dataRecebimento,
+            valor_pago: valorRecebido,
+            data_pagamento: dataRecebimento,
           })
           .select()
           .single();
@@ -501,6 +501,7 @@ ${boletoUrl}
         valor: valorRecebido,
         data_movimento: dataRecebimento,
         descricao: `Mensalidade de ${mesNome} - Aluno: ${aluno.nome_aluno}`,
+        categoria: "Mensalidade",
         pagador: pagador,
         mes_caixa: mesCaixa,
         ano_caixa: anoCaixa,

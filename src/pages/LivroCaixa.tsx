@@ -477,15 +477,18 @@ const LivroCaixa = () => {
     let pagamentoId = pagamentoExistente?.id;
 
     if (!pagamentoId) {
+      // Para "Mensalidade e Matrícula", salvar apenas o valor da mensalidade na tabela pagamentos
+      const valorPagamento = categoria === "Mensalidade e Matrícula" ? valorCalculado - 20 : valorCalculado;
+      
       const { data: novoPagamento, error: pagamentoError } = await supabase
         .from("pagamentos")
         .insert({
           aluno_id: alunoId,
           mes_referencia: mesFormatado,
           status: formaPagamento === "Pix" ? "pago_pix" : "pago_boleto",
-          valor: valorCalculado,
-          valor_recebido: valorCalculado,
-          data_recebimento: dataFormatada,
+          valor: valorPagamento,
+          valor_pago: valorPagamento,
+          data_pagamento: dataFormatada,
         })
         .select("id")
         .single();

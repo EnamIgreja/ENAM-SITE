@@ -1,13 +1,13 @@
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { LogOut } from "lucide-react";
+import { LogOut, Home } from "lucide-react";
 import enamLogo from "@/assets/enam-logo.jpg";
 import { useAuth } from "@/hooks/useAuth";
 
 const Header = () => {
   const location = useLocation();
-  const { signOut, isAdmin } = useAuth(false);
+  const { signOut, isAdmin, isProfessor } = useAuth(false);
 
   return (
     <header className="border-b bg-gradient-to-br from-primary via-primary to-secondary shadow-lg">
@@ -56,6 +56,33 @@ const Header = () => {
                   )}
                 >
                   Livro Caixa
+                </Link>
+              </>
+            )}
+            {isProfessor && (
+              <>
+                <Link
+                  to="/professor/home"
+                  className={cn(
+                    "px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2",
+                    location.pathname === "/professor/home"
+                      ? "bg-secondary text-secondary-foreground shadow-md"
+                      : "text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                  )}
+                >
+                  <Home className="w-4 h-4" />
+                  Home
+                </Link>
+                <Link
+                  to="/professor/presenca"
+                  className={cn(
+                    "px-4 py-2 rounded-lg font-medium transition-colors",
+                    location.pathname === "/professor/presenca"
+                      ? "bg-secondary text-secondary-foreground shadow-md"
+                      : "text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                  )}
+                >
+                  Presença
                 </Link>
               </>
             )}

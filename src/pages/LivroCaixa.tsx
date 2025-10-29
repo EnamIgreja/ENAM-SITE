@@ -310,8 +310,10 @@ const LivroCaixa = () => {
     setAlunoId(alunoIdSelecionado);
     const alunoSelecionado = alunos.find((a) => a.id === alunoIdSelecionado);
     if (alunoSelecionado) {
-      const valor = calcularValor(alunoSelecionado.turmas.modalidade);
-      setValorCalculado(valor);
+      const valorBase = calcularValor(alunoSelecionado.turmas.modalidade);
+      // Se a categoria for "Mensalidade e Matrícula", adiciona R$ 20
+      const valorFinal = categoria === "Mensalidade e Matrícula" ? valorBase + 20 : valorBase;
+      setValorCalculado(valorFinal);
       
       // Definir nome do pagador automaticamente
       if (alunoSelecionado.maior_de_idade) {
@@ -324,6 +326,19 @@ const LivroCaixa = () => {
       setNomePagador("");
     }
   };
+
+  // Ajusta o valor quando a categoria mudar
+  useEffect(() => {
+    if (alunoId && valorCalculado !== null) {
+      const alunoSelecionado = alunos.find((a) => a.id === alunoId);
+      if (alunoSelecionado) {
+        const valorBase = calcularValor(alunoSelecionado.turmas.modalidade);
+        // Se a categoria for "Mensalidade e Matrícula", adiciona R$ 20
+        const valorFinal = categoria === "Mensalidade e Matrícula" ? valorBase + 20 : valorBase;
+        setValorCalculado(valorFinal);
+      }
+    }
+  }, [categoria, alunoId, alunos]);
 
   const fetchEntries = async () => {
     setLoading(true);

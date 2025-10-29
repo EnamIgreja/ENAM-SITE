@@ -94,6 +94,7 @@ export function ConfirmacaoBaixaDialog({
               value={valorRecebido}
               onChange={(e) => setValorRecebido(parseFloat(e.target.value) || 0)}
               placeholder="Ex: 100.00"
+              autoFocus={false}
             />
             <p className="text-xs text-muted-foreground">
               Valor com eventuais multas e juros já aplicados
@@ -109,6 +110,7 @@ export function ConfirmacaoBaixaDialog({
               type="date"
               value={dataRecebimento}
               onChange={(e) => setDataRecebimento(e.target.value)}
+              autoFocus={false}
             />
             <p className="text-xs text-muted-foreground">
               Data em que o pagamento foi compensado

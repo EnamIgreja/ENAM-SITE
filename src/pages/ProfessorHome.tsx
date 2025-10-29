@@ -125,13 +125,18 @@ const ProfessorHome = () => {
 
     const { data: pagamentosData } = await supabase
       .from("pagamentos")
-      .select("aluno_id, valor_pago")
+      .select("aluno_id, valor_pago, valor_recebido")
       .gte("mes_referencia", format(primeiroDiaMes, "yyyy-MM-dd"))
       .lte("mes_referencia", format(ultimoDiaMes, "yyyy-MM-dd"))
       .in("aluno_id", alunosData.map((a: any) => a.id))
-      .not("valor_pago", "is", null);
+      .or("valor_pago.not.is.null,valor_recebido.not.is.null");
 
-    const totalMensalidades = pagamentosData?.reduce((sum, p) => sum + Number(p.valor_pago || 0), 0) || 0;
+    // Usar valor_pago (novo) ou valor_recebido (antigo) para compatibilidade
+    const totalMensalidades = pagamentosData?.reduce((sum, p) => {
+      const valor = Number(p.valor_pago || p.valor_recebido || 0);
+      return sum + valor;
+    }, 0) || 0;
+    
     const qtdAlunos = alunosData.length;
     const repasseCalculado = totalMensalidades - (20 * qtdAlunos);
 

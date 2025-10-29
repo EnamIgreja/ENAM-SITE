@@ -7,6 +7,7 @@ import Index from "./pages/Index";
 import Pagamentos from "./pages/Pagamentos";
 import LivroCaixa from "./pages/LivroCaixa";
 import Login from "./pages/Login";
+import ProfessorPresenca from "./pages/ProfessorPresenca";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -22,6 +23,7 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/pagamentos" element={<Pagamentos />} />
           <Route path="/livro-caixa" element={<LivroCaixa />} />
+          <Route path="/professor/presenca" element={<ProfessorPresenca />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

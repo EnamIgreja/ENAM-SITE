@@ -9,6 +9,7 @@ export const useAuth = (requireAuth = true) => {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isProfessor, setIsProfessor] = useState(false);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
@@ -56,14 +57,17 @@ export const useAuth = (requireAuth = true) => {
         .single();
 
       const adminStatus = data?.role === "admin";
+      const professorStatus = data?.role === "professor";
       setIsAdmin(adminStatus);
+      setIsProfessor(professorStatus);
       
-      if (requireAuth && !adminStatus) {
+      if (requireAuth && !adminStatus && !professorStatus) {
         await supabase.auth.signOut();
         navigate("/login");
       }
     } catch (error) {
       setIsAdmin(false);
+      setIsProfessor(false);
     } finally {
       setLoading(false);
     }
@@ -74,5 +78,5 @@ export const useAuth = (requireAuth = true) => {
     navigate("/login");
   };
 
-  return { user, session, loading, isAdmin, signOut };
+  return { user, session, loading, isAdmin, isProfessor, signOut };
 };

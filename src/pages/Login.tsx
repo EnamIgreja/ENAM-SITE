@@ -23,9 +23,11 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
+    let mounted = true;
+    
     const checkUser = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
+      if (session && mounted) {
         const { data: roleData } = await supabase
           .from("user_roles")
           .select("role")
@@ -33,13 +35,18 @@ const Login = () => {
           .single();
 
         if (roleData?.role === "admin") {
-          navigate("/");
+          navigate("/", { replace: true });
         } else if (roleData?.role === "professor") {
-          navigate("/professor/home");
+          navigate("/professor/home", { replace: true });
         }
       }
     };
+    
     checkUser();
+    
+    return () => {
+      mounted = false;
+    };
   }, [navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -83,10 +90,10 @@ const Login = () => {
 
         if (roleData.role === "admin") {
           toast.success("Login realizado com sucesso!");
-          navigate("/");
+          navigate("/", { replace: true });
         } else if (roleData.role === "professor") {
           toast.success("Bem-vindo, professor!");
-          navigate("/professor/home");
+          navigate("/professor/home", { replace: true });
         } else {
           await supabase.auth.signOut();
           toast.error("Acesso negado. Permissão inválida.");

@@ -23,10 +23,9 @@ export const useAuth = (requireAuth = true, requireAdmin = true) => {
           }, 0);
         } else {
           setIsAdmin(false);
+          setIsProfessor(false);
           setLoading(false);
-          if (requireAuth) {
-            navigate("/login");
-          }
+          // Não redirecionar aqui - deixar a página de Login fazer isso
         }
       }
     );
@@ -77,8 +76,18 @@ export const useAuth = (requireAuth = true, requireAdmin = true) => {
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
-    navigate("/login");
+    try {
+      await supabase.auth.signOut();
+      // Limpar estado local imediatamente
+      setSession(null);
+      setUser(null);
+      setIsAdmin(false);
+      setIsProfessor(false);
+      // Navegar para login
+      navigate("/login", { replace: true });
+    } catch (error) {
+      console.error("Erro ao fazer logout:", error);
+    }
   };
 
   return { user, session, loading, isAdmin, isProfessor, signOut };

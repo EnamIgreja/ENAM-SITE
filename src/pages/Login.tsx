@@ -23,25 +23,23 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
-    // Verificar sessão apenas uma vez no mount
-    const checkInitialSession = async () => {
+    const checkUser = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
         const { data: roleData } = await supabase
           .from("user_roles")
           .select("role")
           .eq("user_id", session.user.id)
-          .maybeSingle();
+          .single();
 
         if (roleData?.role === "admin") {
-          navigate("/", { replace: true });
+          navigate("/");
         } else if (roleData?.role === "professor") {
-          navigate("/professor/home", { replace: true });
+          navigate("/professor/home");
         }
       }
     };
-    
-    checkInitialSession();
+    checkUser();
   }, [navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -85,10 +83,10 @@ const Login = () => {
 
         if (roleData.role === "admin") {
           toast.success("Login realizado com sucesso!");
-          navigate("/", { replace: true });
+          navigate("/");
         } else if (roleData.role === "professor") {
           toast.success("Bem-vindo, professor!");
-          navigate("/professor/home", { replace: true });
+          navigate("/professor/home");
         } else {
           await supabase.auth.signOut();
           toast.error("Acesso negado. Permissão inválida.");

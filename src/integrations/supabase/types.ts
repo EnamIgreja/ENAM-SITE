@@ -58,6 +58,7 @@ export type Database = {
       caixa: {
         Row: {
           ano_caixa: number
+          categoria: string
           created_at: string
           data_movimento: string
           descricao: string
@@ -70,6 +71,7 @@ export type Database = {
         }
         Insert: {
           ano_caixa: number
+          categoria?: string
           created_at?: string
           data_movimento: string
           descricao: string
@@ -82,6 +84,7 @@ export type Database = {
         }
         Update: {
           ano_caixa?: number
+          categoria?: string
           created_at?: string
           data_movimento?: string
           descricao?: string

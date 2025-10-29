@@ -61,6 +61,7 @@ interface LivroCaixaEntry {
   valor: number;
   data_movimento: string;
   descricao: string;
+  categoria: string;
   pagador: string;
   mes_caixa: number;
   ano_caixa: number;
@@ -92,6 +93,15 @@ const meses = [
   { num: 12, nome: "Dezembro" },
 ];
 
+const categorias = [
+  "Mensalidade",
+  "Fardamento",
+  "Mensalidade e Matrícula",
+  "Ofertas",
+  "Espetáculo",
+  "Outros"
+];
+
 const LivroCaixa = () => {
   const { loading: authLoading } = useAuth();
   const { toast } = useToast();
@@ -112,6 +122,7 @@ const LivroCaixa = () => {
   const [nomePagador, setNomePagador] = useState("");
   const [alunoId, setAlunoId] = useState("");
   const [formaPagamento, setFormaPagamento] = useState("");
+  const [categoria, setCategoria] = useState("Mensalidade");
   const [valorCalculado, setValorCalculado] = useState<number | null>(null);
   const [valorManual, setValorManual] = useState("");
   const [descricaoManual, setDescricaoManual] = useState("");
@@ -223,6 +234,7 @@ const LivroCaixa = () => {
         valor,
         data_movimento,
         descricao,
+        categoria,
         pagador,
         mes_caixa,
         ano_caixa,
@@ -281,6 +293,7 @@ const LivroCaixa = () => {
         valor: parseFloat(valorManual),
         data_movimento: dataFormatada,
         descricao: descricaoManual,
+        categoria: categoria,
         pagador: nomePagador || "N/A",
         mes_caixa: selectedMes,
         ano_caixa: selectedAno,
@@ -304,6 +317,7 @@ const LivroCaixa = () => {
       setNomePagador("");
       setValorManual("");
       setDescricaoManual("");
+      setCategoria("Mensalidade");
       setDataMovimento(new Date(selectedAno, selectedMes - 1, 1));
       setShowForm(false);
       fetchEntries();
@@ -365,6 +379,7 @@ const LivroCaixa = () => {
       valor: valorCalculado,
       data_movimento: dataFormatada,
       descricao: `Mensalidade de ${mesNome} - Manual`,
+      categoria: categoria,
       pagador: nomePagador,
       mes_caixa: selectedMes,
       ano_caixa: selectedAno,
@@ -390,6 +405,7 @@ const LivroCaixa = () => {
     setNomePagador("");
     setAlunoId("");
     setFormaPagamento("");
+    setCategoria("Mensalidade");
     setValorCalculado(null);
     setDataMovimento(new Date(selectedAno, selectedMes - 1, 1));
     setShowForm(false);
@@ -469,6 +485,22 @@ const LivroCaixa = () => {
                       <SelectContent className="bg-background">
                         <SelectItem value="ENTRADA">Entrada</SelectItem>
                         <SelectItem value="SAIDA">Saída</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="categoria">Categoria</Label>
+                    <Select value={categoria} onValueChange={setCategoria}>
+                      <SelectTrigger id="categoria">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="bg-background">
+                        {categorias.map((cat) => (
+                          <SelectItem key={cat} value={cat}>
+                            {cat}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -738,8 +770,8 @@ const LivroCaixa = () => {
                     <TableRow>
                       <TableHead>Data</TableHead>
                       <TableHead>Tipo</TableHead>
+                      <TableHead>Categoria</TableHead>
                       <TableHead>Pagador</TableHead>
-                      <TableHead>Mensalidade</TableHead>
                       <TableHead>Aluno(a)</TableHead>
                       <TableHead>Turma</TableHead>
                       <TableHead>Valor</TableHead>
@@ -752,9 +784,6 @@ const LivroCaixa = () => {
                       const turmaNome = entry.pagamentos?.alunos?.turmas?.nome || "-";
                       const isEntrada = entry.tipo_movimento === "ENTRADA";
                       
-                      // Usar o mês da movimentação (mes_caixa) para mostrar o número da mensalidade
-                      const mensalidadeNumero = isEntrada && entry.pagamentos ? `Mensalidade ${entry.mes_caixa}` : "-";
-                      
                       return (
                         <TableRow key={entry.id}>
                           <TableCell className="whitespace-nowrap">
@@ -765,8 +794,12 @@ const LivroCaixa = () => {
                               {entry.tipo_movimento}
                             </span>
                           </TableCell>
+                          <TableCell>
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                              {entry.categoria}
+                            </span>
+                          </TableCell>
                           <TableCell>{entry.pagador || "-"}</TableCell>
-                          <TableCell>{mensalidadeNumero}</TableCell>
                           <TableCell>{alunoNome}</TableCell>
                           <TableCell>{turmaNome}</TableCell>
                           <TableCell className={`font-semibold ${isEntrada ? 'text-green-600' : 'text-red-600'}`}>

@@ -32,6 +32,8 @@ const ProfessorManager = ({ open, onOpenChange }: ProfessorManagerProps) => {
   const [nomeCompleto, setNomeCompleto] = useState("");
   const [telefone, setTelefone] = useState("");
   const [modalidade, setModalidade] = useState("");
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -56,29 +58,57 @@ const ProfessorManager = ({ open, onOpenChange }: ProfessorManagerProps) => {
 
   const handleAddProfessor = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!nomeCompleto.trim() || !telefone.trim() || !modalidade) {
+    if (!nomeCompleto.trim() || !telefone.trim() || !modalidade || !email.trim() || !senha.trim()) {
       toast.error("Preencha todos os campos");
       return;
     }
 
-    setLoading(true);
-    const { error } = await supabase.from("professores").insert({ 
-      nome_completo: nomeCompleto,
-      telefone: telefone,
-      modalidade: modalidade 
-    });
-
-    if (error) {
-      toast.error("Erro ao adicionar professor");
-    } else {
-      toast.success("Professor adicionado com sucesso!");
-      setNomeCompleto("");
-      setTelefone("");
-      setModalidade("");
-      fetchProfessores();
+    if (senha.length < 6) {
+      toast.error("A senha deve ter no mínimo 6 caracteres");
+      return;
     }
 
-    setLoading(false);
+    setLoading(true);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/create-professor-user`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session?.access_token}`,
+          },
+          body: JSON.stringify({
+            email,
+            password: senha,
+            nome_completo: nomeCompleto,
+            telefone,
+            modalidade
+          }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        toast.error(result.error || "Erro ao adicionar professor");
+      } else {
+        toast.success("Professor e usuário criados com sucesso!");
+        setNomeCompleto("");
+        setTelefone("");
+        setModalidade("");
+        setEmail("");
+        setSenha("");
+        fetchProfessores();
+      }
+    } catch (error: any) {
+      toast.error("Erro ao adicionar professor: " + error.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleDeleteProfessor = async (id: string) => {
@@ -140,6 +170,29 @@ const ProfessorManager = ({ open, onOpenChange }: ProfessorManagerProps) => {
                   <SelectItem value="Instrumentos">Instrumentos</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="email">Email (Login)</Label>
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="email@exemplo.com"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="senha">Senha</Label>
+              <Input
+                id="senha"
+                type="password"
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+                placeholder="Senha de acesso (mínimo 6 caracteres)"
+                required
+                minLength={6}
+              />
             </div>
             <Button type="submit" disabled={loading} className="w-full">
               <Plus className="h-4 w-4 mr-2" />

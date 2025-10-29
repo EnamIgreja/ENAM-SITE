@@ -16,7 +16,7 @@ interface AlunoCardProps {
       professores?: {
         nome_completo: string;
       };
-    };
+    } | null;
   };
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
@@ -24,6 +24,15 @@ interface AlunoCardProps {
 
 const AlunoCard = ({ aluno, onEdit, onDelete }: AlunoCardProps) => {
   const getModalidadeColors = () => {
+    if (!aluno.turma) {
+      return {
+        border: 'border-l-4 border-l-muted',
+        bg: 'bg-muted/30',
+        icon: 'text-muted-foreground',
+        badge: 'bg-muted text-muted-foreground'
+      };
+    }
+    
     switch (aluno.turma.modalidade) {
       case 'Dança':
         return {
@@ -96,18 +105,26 @@ const AlunoCard = ({ aluno, onEdit, onDelete }: AlunoCardProps) => {
               </div>
             )}
             <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <Badge className={colors.badge}>
-                  {aluno.turma.modalidade}
-                </Badge>
+              {aluno.turma ? (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge className={colors.badge}>
+                      {aluno.turma.modalidade}
+                    </Badge>
+                    <Badge variant="secondary" className="w-fit">
+                      {aluno.turma.nome}
+                    </Badge>
+                  </div>
+                  {aluno.turma.professores && (
+                    <p className="text-xs text-muted-foreground">
+                      Prof: {aluno.turma.professores.nome_completo}
+                    </p>
+                  )}
+                </>
+              ) : (
                 <Badge variant="secondary" className="w-fit">
-                  {aluno.turma.nome}
+                  Sem turma atribuída
                 </Badge>
-              </div>
-              {aluno.turma.professores && (
-                <p className="text-xs text-muted-foreground">
-                  Prof: {aluno.turma.professores.nome_completo}
-                </p>
               )}
             </div>
           </div>

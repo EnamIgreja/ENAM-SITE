@@ -118,6 +118,7 @@ const LivroCaixa = () => {
   const [submitting, setSubmitting] = useState(false);
   const [saldoTotalGeral, setSaldoTotalGeral] = useState(0);
   const [movimentacoesPorCategoria, setMovimentacoesPorCategoria] = useState<{ categoria: string; valor: number }[]>([]);
+  const [movimentacoesPorCategoriaTotal, setMovimentacoesPorCategoriaTotal] = useState<{ categoria: string; valor: number }[]>([]);
   const [historico12Meses, setHistorico12Meses] = useState<{ mes: string; entradas: number; saidas: number }[]>([]);
   
   // Filtros
@@ -147,6 +148,7 @@ const LivroCaixa = () => {
     fetchAlunos();
     fetchSaldoGeral();
     fetchHistorico12Meses();
+    fetchMovimentacoesPorCategoriaTotal();
   }, []);
 
   useEffect(() => {
@@ -219,10 +221,7 @@ const LivroCaixa = () => {
     (data || []).forEach(entry => {
       const categoria = entry.categoria || "Outros";
       const valorAtual = categoriaMap.get(categoria) || 0;
-      // Soma para entradas, subtrai para saídas
-      const valorAjustado = entry.tipo_movimento === "ENTRADA" 
-        ? valorAtual + Number(entry.valor)
-        : valorAtual + Number(entry.valor);
+      const valorAjustado = valorAtual + Number(entry.valor);
       categoriaMap.set(categoria, valorAjustado);
     });
 
@@ -232,6 +231,32 @@ const LivroCaixa = () => {
     }));
 
     setMovimentacoesPorCategoria(resultado);
+  };
+
+  const fetchMovimentacoesPorCategoriaTotal = async () => {
+    const { data, error } = await supabase
+      .from("caixa")
+      .select("categoria, valor, tipo_movimento");
+
+    if (error) {
+      console.error("Erro ao buscar movimentações totais por categoria:", error);
+      return;
+    }
+
+    const categoriaMap = new Map<string, number>();
+    (data || []).forEach(entry => {
+      const categoria = entry.categoria || "Outros";
+      const valorAtual = categoriaMap.get(categoria) || 0;
+      const valorAjustado = valorAtual + Number(entry.valor);
+      categoriaMap.set(categoria, valorAjustado);
+    });
+
+    const resultado = Array.from(categoriaMap.entries()).map(([categoria, valor]) => ({
+      categoria,
+      valor
+    }));
+
+    setMovimentacoesPorCategoriaTotal(resultado);
   };
 
   const fetchHistorico12Meses = async () => {
@@ -854,76 +879,152 @@ const LivroCaixa = () => {
               </TabsList>
 
               <TabsContent value="categorias" className="mt-6">
-                <div className="flex flex-col items-center">
-                  <h3 className="text-lg font-semibold mb-2">
-                    Movimentações por Categoria - {mesNome}/{selectedAno}
-                  </h3>
-                  {movimentacoesPorCategoria.length === 0 ? (
-                    <div className="text-center py-12 text-muted-foreground">
-                      Nenhuma movimentação registrada para este mês
-                    </div>
-                  ) : (
-                    <>
-                      <ResponsiveContainer width="100%" height={400}>
-                        <RechartsPie>
-                          <Pie
-                            data={movimentacoesPorCategoria}
-                            cx="50%"
-                            cy="50%"
-                            labelLine={false}
-                            label={({ categoria, valor }) => `${categoria}: R$ ${valor.toFixed(2)}`}
-                            outerRadius={120}
-                            innerRadius={60}
-                            fill="#8884d8"
-                            dataKey="valor"
-                          >
-                            {movimentacoesPorCategoria.map((entry, index) => {
-                              const colors = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8", "#82CA9D"];
-                              return <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />;
-                            })}
-                          </Pie>
-                          <Tooltip 
-                            content={({ active, payload }) => {
-                              if (active && payload && payload.length) {
-                                const data = payload[0];
-                                const total = movimentacoesPorCategoria.reduce((acc, item) => acc + item.valor, 0);
-                                const percentual = ((Number(data.value) / total) * 100).toFixed(1);
-                                return (
-                                  <div className="bg-background border border-border rounded-lg shadow-lg p-3">
-                                    <p className="font-semibold">{data.name}</p>
-                                    <p className="text-sm">R$ {Number(data.value).toFixed(2)}</p>
-                                    <p className="text-xs text-muted-foreground">{percentual}% do total</p>
-                                  </div>
-                                );
-                              }
-                              return null;
-                            }}
-                          />
-                        </RechartsPie>
-                      </ResponsiveContainer>
-                      <div className="mt-4 grid grid-cols-2 md:grid-cols-3 gap-4 w-full">
-                        {movimentacoesPorCategoria.map((item, index) => {
-                          const colors = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8", "#82CA9D"];
-                          const total = movimentacoesPorCategoria.reduce((acc, cat) => acc + cat.valor, 0);
-                          const percentual = ((item.valor / total) * 100).toFixed(1);
-                          return (
-                            <div key={index} className="flex items-center gap-2">
-                              <div 
-                                className="w-4 h-4 rounded-full" 
-                                style={{ backgroundColor: colors[index % colors.length] }}
-                              />
-                              <div className="flex-1">
-                                <p className="text-sm font-medium">{item.categoria}</p>
-                                <p className="text-xs text-muted-foreground">
-                                  R$ {item.valor.toFixed(2)} ({percentual}%)
-                                </p>
-                              </div>
-                            </div>
-                          );
-                        })}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  {/* Gráfico do Mês */}
+                  <div className="flex flex-col items-center">
+                    <h3 className="text-lg font-semibold mb-4">
+                      Movimentações por Categoria - {mesNome}/{selectedAno}
+                    </h3>
+                    {movimentacoesPorCategoria.length === 0 ? (
+                      <div className="text-center py-12 text-muted-foreground">
+                        Nenhuma movimentação registrada para este mês
                       </div>
-                    </>
-                  )}
+                    ) : (
+                      <>
+                        <ResponsiveContainer width="100%" height={350}>
+                          <RechartsPie>
+                            <Pie
+                              data={movimentacoesPorCategoria}
+                              cx="50%"
+                              cy="50%"
+                              labelLine={false}
+                              label={({ categoria, valor }) => `${categoria}: R$ ${valor.toFixed(2)}`}
+                              outerRadius={100}
+                              innerRadius={50}
+                              fill="#8884d8"
+                              dataKey="valor"
+                            >
+                              {movimentacoesPorCategoria.map((entry, index) => {
+                                const colors = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8", "#82CA9D"];
+                                return <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />;
+                              })}
+                            </Pie>
+                            <Tooltip 
+                              content={({ active, payload }) => {
+                                if (active && payload && payload.length) {
+                                  const data = payload[0];
+                                  const total = movimentacoesPorCategoria.reduce((acc, item) => acc + item.valor, 0);
+                                  const percentual = ((Number(data.value) / total) * 100).toFixed(1);
+                                  return (
+                                    <div className="bg-background border border-border rounded-lg shadow-lg p-3">
+                                      <p className="font-semibold">{data.name}</p>
+                                      <p className="text-sm">R$ {Number(data.value).toFixed(2)}</p>
+                                      <p className="text-xs text-muted-foreground">{percentual}% do total</p>
+                                    </div>
+                                  );
+                                }
+                                return null;
+                              }}
+                            />
+                          </RechartsPie>
+                        </ResponsiveContainer>
+                        <div className="mt-4 grid grid-cols-1 gap-2 w-full">
+                          {movimentacoesPorCategoria.map((item, index) => {
+                            const colors = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8", "#82CA9D"];
+                            const total = movimentacoesPorCategoria.reduce((acc, cat) => acc + cat.valor, 0);
+                            const percentual = ((item.valor / total) * 100).toFixed(1);
+                            return (
+                              <div key={index} className="flex items-center gap-2">
+                                <div 
+                                  className="w-4 h-4 rounded-full" 
+                                  style={{ backgroundColor: colors[index % colors.length] }}
+                                />
+                                <div className="flex-1">
+                                  <p className="text-sm font-medium">{item.categoria}</p>
+                                  <p className="text-xs text-muted-foreground">
+                                    R$ {item.valor.toFixed(2)} ({percentual}%)
+                                  </p>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Gráfico Total Acumulado */}
+                  <div className="flex flex-col items-center">
+                    <h3 className="text-lg font-semibold mb-4">
+                      Total Acumulado por Categoria
+                    </h3>
+                    {movimentacoesPorCategoriaTotal.length === 0 ? (
+                      <div className="text-center py-12 text-muted-foreground">
+                        Nenhuma movimentação registrada
+                      </div>
+                    ) : (
+                      <>
+                        <ResponsiveContainer width="100%" height={350}>
+                          <RechartsPie>
+                            <Pie
+                              data={movimentacoesPorCategoriaTotal}
+                              cx="50%"
+                              cy="50%"
+                              labelLine={false}
+                              label={({ categoria, valor }) => `${categoria}: R$ ${valor.toFixed(2)}`}
+                              outerRadius={100}
+                              innerRadius={50}
+                              fill="#8884d8"
+                              dataKey="valor"
+                            >
+                              {movimentacoesPorCategoriaTotal.map((entry, index) => {
+                                const colors = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8", "#82CA9D"];
+                                return <Cell key={`cell-total-${index}`} fill={colors[index % colors.length]} />;
+                              })}
+                            </Pie>
+                            <Tooltip 
+                              content={({ active, payload }) => {
+                                if (active && payload && payload.length) {
+                                  const data = payload[0];
+                                  const total = movimentacoesPorCategoriaTotal.reduce((acc, item) => acc + item.valor, 0);
+                                  const percentual = ((Number(data.value) / total) * 100).toFixed(1);
+                                  return (
+                                    <div className="bg-background border border-border rounded-lg shadow-lg p-3">
+                                      <p className="font-semibold">{data.name}</p>
+                                      <p className="text-sm">R$ {Number(data.value).toFixed(2)}</p>
+                                      <p className="text-xs text-muted-foreground">{percentual}% do total</p>
+                                    </div>
+                                  );
+                                }
+                                return null;
+                              }}
+                            />
+                          </RechartsPie>
+                        </ResponsiveContainer>
+                        <div className="mt-4 grid grid-cols-1 gap-2 w-full">
+                          {movimentacoesPorCategoriaTotal.map((item, index) => {
+                            const colors = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8", "#82CA9D"];
+                            const total = movimentacoesPorCategoriaTotal.reduce((acc, cat) => acc + cat.valor, 0);
+                            const percentual = ((item.valor / total) * 100).toFixed(1);
+                            return (
+                              <div key={index} className="flex items-center gap-2">
+                                <div 
+                                  className="w-4 h-4 rounded-full" 
+                                  style={{ backgroundColor: colors[index % colors.length] }}
+                                />
+                                <div className="flex-1">
+                                  <p className="text-sm font-medium">{item.categoria}</p>
+                                  <p className="text-xs text-muted-foreground">
+                                    R$ {item.valor.toFixed(2)} ({percentual}%)
+                                  </p>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
+                  </div>
                 </div>
               </TabsContent>
 

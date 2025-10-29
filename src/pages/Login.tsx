@@ -26,7 +26,17 @@ const Login = () => {
     const checkUser = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
-        navigate("/");
+        const { data: roleData } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", session.user.id)
+          .single();
+
+        if (roleData?.role === "admin") {
+          navigate("/");
+        } else if (roleData?.role === "professor") {
+          navigate("/professor/presenca");
+        }
       }
     };
     checkUser();
@@ -65,14 +75,23 @@ const Login = () => {
           .eq("user_id", data.user.id)
           .single();
 
-        if (!roleData || roleData.role !== "admin") {
+        if (!roleData) {
           await supabase.auth.signOut();
-          toast.error("Acesso negado. Apenas administradores podem acessar.");
+          toast.error("Acesso negado. Usuário sem permissões.");
           return;
         }
 
-        toast.success("Login realizado com sucesso!");
-        navigate("/");
+        if (roleData.role === "admin") {
+          toast.success("Login realizado com sucesso!");
+          navigate("/");
+        } else if (roleData.role === "professor") {
+          toast.success("Bem-vindo, professor!");
+          navigate("/professor/presenca");
+        } else {
+          await supabase.auth.signOut();
+          toast.error("Acesso negado. Permissão inválida.");
+          return;
+        }
       }
     } catch (error) {
       toast.error("Erro inesperado ao fazer login");

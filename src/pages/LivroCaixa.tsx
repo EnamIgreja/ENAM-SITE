@@ -117,7 +117,7 @@ const LivroCaixa = () => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [saldoTotalGeral, setSaldoTotalGeral] = useState(0);
-  const [saidasPorCategoria, setSaidasPorCategoria] = useState<{ categoria: string; valor: number }[]>([]);
+  const [movimentacoesPorCategoria, setMovimentacoesPorCategoria] = useState<{ categoria: string; valor: number }[]>([]);
   const [historico12Meses, setHistorico12Meses] = useState<{ mes: string; entradas: number; saidas: number }[]>([]);
   
   // Filtros
@@ -151,7 +151,7 @@ const LivroCaixa = () => {
 
   useEffect(() => {
     fetchEntries();
-    fetchSaidasPorCategoria();
+    fetchMovimentacoesPorCategoria();
   }, [selectedMes, selectedAno]);
 
   const fetchAlunos = async () => {
@@ -203,16 +203,15 @@ const LivroCaixa = () => {
     setSaldoTotalGeral(entradas - saidas);
   };
 
-  const fetchSaidasPorCategoria = async () => {
+  const fetchMovimentacoesPorCategoria = async () => {
     const { data, error } = await supabase
       .from("caixa")
-      .select("categoria, valor")
-      .eq("tipo_movimento", "SAIDA")
+      .select("categoria, valor, tipo_movimento")
       .eq("mes_caixa", selectedMes)
       .eq("ano_caixa", selectedAno);
 
     if (error) {
-      console.error("Erro ao buscar saídas por categoria:", error);
+      console.error("Erro ao buscar movimentações por categoria:", error);
       return;
     }
 
@@ -220,7 +219,11 @@ const LivroCaixa = () => {
     (data || []).forEach(entry => {
       const categoria = entry.categoria || "Outros";
       const valorAtual = categoriaMap.get(categoria) || 0;
-      categoriaMap.set(categoria, valorAtual + Number(entry.valor));
+      // Soma para entradas, subtrai para saídas
+      const valorAjustado = entry.tipo_movimento === "ENTRADA" 
+        ? valorAtual + Number(entry.valor)
+        : valorAtual + Number(entry.valor);
+      categoriaMap.set(categoria, valorAjustado);
     });
 
     const resultado = Array.from(categoriaMap.entries()).map(([categoria, valor]) => ({
@@ -228,7 +231,7 @@ const LivroCaixa = () => {
       valor
     }));
 
-    setSaidasPorCategoria(resultado);
+    setMovimentacoesPorCategoria(resultado);
   };
 
   const fetchHistorico12Meses = async () => {
@@ -486,7 +489,7 @@ const LivroCaixa = () => {
     // Reload entries
     fetchEntries();
     fetchSaldoGeral();
-    fetchSaidasPorCategoria();
+    fetchMovimentacoesPorCategoria();
     fetchHistorico12Meses();
   };
 
@@ -514,7 +517,7 @@ const LivroCaixa = () => {
     setEntryToDelete(null);
     fetchEntries();
     fetchSaldoGeral();
-    fetchSaidasPorCategoria();
+    fetchMovimentacoesPorCategoria();
     fetchHistorico12Meses();
   };
 
@@ -838,11 +841,11 @@ const LivroCaixa = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="saidas" className="w-full">
+            <Tabs defaultValue="categorias" className="w-full">
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="saidas">
+                <TabsTrigger value="categorias">
                   <PieChart className="h-4 w-4 mr-2" />
-                  Saídas por Categoria
+                  Por Categoria
                 </TabsTrigger>
                 <TabsTrigger value="historico">
                   <TrendingUp className="h-4 w-4 mr-2" />
@@ -850,21 +853,21 @@ const LivroCaixa = () => {
                 </TabsTrigger>
               </TabsList>
 
-              <TabsContent value="saidas" className="mt-6">
+              <TabsContent value="categorias" className="mt-6">
                 <div className="flex flex-col items-center">
                   <h3 className="text-lg font-semibold mb-2">
-                    Composição de Saídas - {mesNome}/{selectedAno}
+                    Movimentações por Categoria - {mesNome}/{selectedAno}
                   </h3>
-                  {saidasPorCategoria.length === 0 ? (
+                  {movimentacoesPorCategoria.length === 0 ? (
                     <div className="text-center py-12 text-muted-foreground">
-                      Nenhuma saída registrada para este mês
+                      Nenhuma movimentação registrada para este mês
                     </div>
                   ) : (
                     <>
                       <ResponsiveContainer width="100%" height={400}>
                         <RechartsPie>
                           <Pie
-                            data={saidasPorCategoria}
+                            data={movimentacoesPorCategoria}
                             cx="50%"
                             cy="50%"
                             labelLine={false}
@@ -874,7 +877,7 @@ const LivroCaixa = () => {
                             fill="#8884d8"
                             dataKey="valor"
                           >
-                            {saidasPorCategoria.map((entry, index) => {
+                            {movimentacoesPorCategoria.map((entry, index) => {
                               const colors = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8", "#82CA9D"];
                               return <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />;
                             })}
@@ -883,7 +886,7 @@ const LivroCaixa = () => {
                             content={({ active, payload }) => {
                               if (active && payload && payload.length) {
                                 const data = payload[0];
-                                const total = saidasPorCategoria.reduce((acc, item) => acc + item.valor, 0);
+                                const total = movimentacoesPorCategoria.reduce((acc, item) => acc + item.valor, 0);
                                 const percentual = ((Number(data.value) / total) * 100).toFixed(1);
                                 return (
                                   <div className="bg-background border border-border rounded-lg shadow-lg p-3">
@@ -899,9 +902,9 @@ const LivroCaixa = () => {
                         </RechartsPie>
                       </ResponsiveContainer>
                       <div className="mt-4 grid grid-cols-2 md:grid-cols-3 gap-4 w-full">
-                        {saidasPorCategoria.map((item, index) => {
+                        {movimentacoesPorCategoria.map((item, index) => {
                           const colors = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8", "#82CA9D"];
-                          const total = saidasPorCategoria.reduce((acc, cat) => acc + cat.valor, 0);
+                          const total = movimentacoesPorCategoria.reduce((acc, cat) => acc + cat.valor, 0);
                           const percentual = ((item.valor / total) * 100).toFixed(1);
                           return (
                             <div key={index} className="flex items-center gap-2">

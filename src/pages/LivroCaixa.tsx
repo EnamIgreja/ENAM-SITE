@@ -530,6 +530,7 @@ const LivroCaixa = () => {
     fetchEntries();
     fetchSaldoGeral();
     fetchMovimentacoesPorCategoria();
+    fetchMovimentacoesPorCategoriaTotal();
     fetchHistorico12Meses();
   };
 
@@ -558,6 +559,7 @@ const LivroCaixa = () => {
     fetchEntries();
     fetchSaldoGeral();
     fetchMovimentacoesPorCategoria();
+    fetchMovimentacoesPorCategoriaTotal();
     fetchHistorico12Meses();
   };
 

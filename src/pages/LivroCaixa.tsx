@@ -949,7 +949,7 @@ const LivroCaixa = () => {
                                   const percentual = ((Number(data.value) / total) * 100).toFixed(1);
                                   return (
                                     <div className="bg-background border border-border rounded-lg shadow-lg p-3">
-                                      <p className="font-semibold">{data.name}</p>
+                                      <p className="font-semibold">{data.payload.categoria}</p>
                                       <p className="text-sm">R$ {Number(data.value).toFixed(2)}</p>
                                       <p className="text-xs text-muted-foreground">{percentual}% do total</p>
                                     </div>
@@ -1020,7 +1020,7 @@ const LivroCaixa = () => {
                                   const percentual = ((Number(data.value) / total) * 100).toFixed(1);
                                   return (
                                     <div className="bg-background border border-border rounded-lg shadow-lg p-3">
-                                      <p className="font-semibold">{data.name}</p>
+                                      <p className="font-semibold">{data.payload.categoria}</p>
                                       <p className="text-sm">R$ {Number(data.value).toFixed(2)}</p>
                                       <p className="text-xs text-muted-foreground">{percentual}% do total</p>
                                     </div>

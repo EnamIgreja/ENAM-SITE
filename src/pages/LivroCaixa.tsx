@@ -763,7 +763,7 @@ const LivroCaixa = () => {
                     variant="outline"
                     size="icon"
                     onClick={() => setSelectedAno(selectedAno - 1)}
-                    disabled={selectedAno <= 2024}
+                    disabled={selectedAno <= 2020}
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </Button>
@@ -775,7 +775,7 @@ const LivroCaixa = () => {
                     variant="outline"
                     size="icon"
                     onClick={() => setSelectedAno(selectedAno + 1)}
-                    disabled={selectedAno >= 2026}
+                    disabled={selectedAno >= 2030}
                   >
                     <ChevronRight className="h-4 w-4" />
                   </Button>

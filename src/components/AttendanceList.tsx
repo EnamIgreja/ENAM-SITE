@@ -229,7 +229,15 @@ export const AttendanceList = () => {
   ) => {
     setLocalPresencas((prev) => {
       const newMap = new Map(prev);
-      newMap.set(alunoId, { aluno_id: alunoId, status });
+      const currentStatus = newMap.get(alunoId)?.status;
+      
+      // Se clicar no mesmo status, desmarca
+      if (currentStatus === status) {
+        newMap.delete(alunoId);
+      } else {
+        newMap.set(alunoId, { aluno_id: alunoId, status });
+      }
+      
       return newMap;
     });
   };

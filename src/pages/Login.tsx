@@ -35,7 +35,7 @@ const Login = () => {
         if (roleData?.role === "admin") {
           navigate("/");
         } else if (roleData?.role === "professor") {
-          navigate("/professor/presenca");
+          navigate("/professor/home");
         }
       }
     };
@@ -86,7 +86,7 @@ const Login = () => {
           navigate("/");
         } else if (roleData.role === "professor") {
           toast.success("Bem-vindo, professor!");
-          navigate("/professor/presenca");
+          navigate("/professor/home");
         } else {
           await supabase.auth.signOut();
           toast.error("Acesso negado. Permissão inválida.");

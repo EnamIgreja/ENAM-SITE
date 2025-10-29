@@ -114,7 +114,7 @@ const ProfessorHome = () => {
     // Buscar alunos das turmas
     const { data: alunosData } = await supabase
       .from("alunos")
-      .select("turma_id, bolsista")
+      .select("id, turma_id, bolsista")
       .in("turma_id", turmasData.map((t) => t.id));
 
     if (!alunosData) return;
@@ -128,7 +128,8 @@ const ProfessorHome = () => {
       .select("aluno_id, valor_pago")
       .gte("mes_referencia", format(primeiroDiaMes, "yyyy-MM-dd"))
       .lte("mes_referencia", format(ultimoDiaMes, "yyyy-MM-dd"))
-      .in("aluno_id", alunosData.map((a: AlunoData) => a.turma_id));
+      .in("aluno_id", alunosData.map((a: any) => a.id))
+      .not("valor_pago", "is", null);
 
     const totalMensalidades = pagamentosData?.reduce((sum, p) => sum + Number(p.valor_pago || 0), 0) || 0;
     const qtdAlunos = alunosData.length;

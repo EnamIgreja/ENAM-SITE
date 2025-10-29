@@ -191,21 +191,24 @@ export const AttendanceList = () => {
 
       const { data, error } = await supabase
         .from("presencas")
-        .select("aluno_id, status")
+        .select("aluno_id, status, data")
         .eq("turma_id", selectedTurma)
         .gte("data", format(start, "yyyy-MM-dd"))
         .lte("data", format(end, "yyyy-MM-dd"));
 
       if (error) throw error;
 
+      // Contar quantas aulas foram de fato registradas (datas únicas com pelo menos um registro)
+      const datasComRegistro = new Set(data?.map(p => p.data) || []);
+      const totalAulasRegistradas = datasComRegistro.size;
+
       const statsMap = new Map<string, AlunoStats>();
-      const totalAulasNoMes = availableDates.length;
 
       alunos.forEach((aluno) => {
         const presencasAluno = data?.filter((p) => p.aluno_id === aluno.id) || [];
         const presencas = presencasAluno.filter((p) => p.status === "PRESENTE").length;
         const faltas = presencasAluno.filter((p) => p.status === "AUSENTE" || p.status === "JUSTIFICADA").length;
-        const taxaPresenca = totalAulasNoMes > 0 ? (presencas / totalAulasNoMes) * 100 : 0;
+        const taxaPresenca = totalAulasRegistradas > 0 ? (presencas / totalAulasRegistradas) * 100 : 0;
 
         statsMap.set(aluno.id, {
           presencas,
@@ -279,6 +282,10 @@ export const AttendanceList = () => {
       return presencas.get(alunoId)?.status;
     }
     return localPresencas.get(alunoId)?.status;
+  };
+
+  const todosAlunosMarcados = () => {
+    return alunos.every((aluno) => localPresencas.has(aluno.id));
   };
 
   const formatPhone = (phone: string | null) => {
@@ -486,26 +493,33 @@ export const AttendanceList = () => {
         <Card className="sticky bottom-0 bg-background border-t-2">
           <CardContent className="py-4">
             {!isRegistered || isEditing ? (
-              <div className="flex gap-2">
-                <Button
-                  onClick={handleRegistrarPresencas}
-                  disabled={saving}
-                  className="flex-1 h-12"
-                  size="lg"
-                >
-                  {isEditing ? "Salvar Alterações" : "Registrar Presenças"}
-                </Button>
-                {isEditing && (
+              <div className="space-y-2">
+                {!todosAlunosMarcados() && (
+                  <p className="text-sm text-muted-foreground text-center">
+                    Marque todos os alunos antes de registrar
+                  </p>
+                )}
+                <div className="flex gap-2">
                   <Button
-                    onClick={handleCancelarEdicao}
-                    disabled={saving}
-                    variant="outline"
-                    className="h-12"
+                    onClick={handleRegistrarPresencas}
+                    disabled={saving || !todosAlunosMarcados()}
+                    className="flex-1 h-12"
                     size="lg"
                   >
-                    Cancelar
+                    {isEditing ? "Salvar Alterações" : "Registrar Presenças"}
                   </Button>
-                )}
+                  {isEditing && (
+                    <Button
+                      onClick={handleCancelarEdicao}
+                      disabled={saving}
+                      variant="outline"
+                      className="h-12"
+                      size="lg"
+                    >
+                      Cancelar
+                    </Button>
+                  )}
+                </div>
               </div>
             ) : (
               <Button

@@ -58,6 +58,9 @@ export const AttendanceList = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [alunosStats, setAlunosStats] = useState<Map<string, AlunoStats>>(new Map());
+  const [isRegistered, setIsRegistered] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [localPresencas, setLocalPresencas] = useState<Map<string, Presenca>>(new Map());
 
   useEffect(() => {
     fetchTurmas();
@@ -173,6 +176,9 @@ export const AttendanceList = () => {
         });
       });
       setPresencas(presencasMap);
+      setLocalPresencas(new Map(presencasMap));
+      setIsRegistered(data && data.length > 0);
+      setIsEditing(false);
     } catch (error: any) {
       toast.error("Erro ao carregar presenças: " + error.message);
     }
@@ -214,22 +220,31 @@ export const AttendanceList = () => {
     }
   };
 
-  const handlePresenca = async (
+  const handlePresenca = (
     alunoId: string,
-    turmaId: string,
     status: "PRESENTE" | "AUSENTE"
   ) => {
+    setLocalPresencas((prev) => {
+      const newMap = new Map(prev);
+      newMap.set(alunoId, { aluno_id: alunoId, status });
+      return newMap;
+    });
+  };
+
+  const handleRegistrarPresencas = async () => {
     try {
       setSaving(true);
       const dateStr = format(selectedDate, "yyyy-MM-dd");
 
+      const presencasArray = Array.from(localPresencas.values()).map((p) => ({
+        aluno_id: p.aluno_id,
+        turma_id: selectedTurma,
+        data: dateStr,
+        status: p.status,
+      }));
+
       const { error } = await supabase.from("presencas").upsert(
-        {
-          aluno_id: alunoId,
-          turma_id: turmaId,
-          data: dateStr,
-          status: status,
-        },
+        presencasArray,
         {
           onConflict: "aluno_id,turma_id,data",
         }
@@ -237,23 +252,33 @@ export const AttendanceList = () => {
 
       if (error) throw error;
 
-      // Atualizar estado local
-      setPresencas((prev) => {
-        const newMap = new Map(prev);
-        newMap.set(alunoId, { aluno_id: alunoId, status });
-        return newMap;
-      });
-
-      toast.success(`Presença registrada: ${status}`);
+      setPresencas(new Map(localPresencas));
+      setIsRegistered(true);
+      setIsEditing(false);
+      await fetchAlunosStats();
+      toast.success("Presenças registradas com sucesso!");
     } catch (error: any) {
-      toast.error("Erro ao registrar presença: " + error.message);
+      toast.error("Erro ao registrar presenças: " + error.message);
     } finally {
       setSaving(false);
     }
   };
 
+  const handleEditar = () => {
+    setIsEditing(true);
+    setLocalPresencas(new Map(presencas));
+  };
+
+  const handleCancelarEdicao = () => {
+    setIsEditing(false);
+    setLocalPresencas(new Map(presencas));
+  };
+
   const getPresencaStatus = (alunoId: string) => {
-    return presencas.get(alunoId)?.status;
+    if (isRegistered && !isEditing) {
+      return presencas.get(alunoId)?.status;
+    }
+    return localPresencas.get(alunoId)?.status;
   };
 
   const formatPhone = (phone: string | null) => {
@@ -424,15 +449,15 @@ export const AttendanceList = () => {
                     </Button>
                   )}
 
-                  <div className="flex gap-2">
+                   <div className="flex gap-2">
                     <Button
                       variant={status === "PRESENTE" ? "default" : "outline"}
                       className={cn(
                         "flex-1 h-12",
                         status === "PRESENTE" && "bg-green-600 hover:bg-green-700"
                       )}
-                      onClick={() => handlePresenca(aluno.id, aluno.turma_id, "PRESENTE")}
-                      disabled={saving}
+                      onClick={() => handlePresenca(aluno.id, "PRESENTE")}
+                      disabled={saving || (isRegistered && !isEditing)}
                     >
                       <Check className="mr-2 h-5 w-5" />
                       Presente
@@ -443,8 +468,8 @@ export const AttendanceList = () => {
                         "flex-1 h-12",
                         status === "AUSENTE" && "bg-red-600 hover:bg-red-700"
                       )}
-                      onClick={() => handlePresenca(aluno.id, aluno.turma_id, "AUSENTE")}
-                      disabled={saving}
+                      onClick={() => handlePresenca(aluno.id, "AUSENTE")}
+                      disabled={saving || (isRegistered && !isEditing)}
                     >
                       <X className="mr-2 h-5 w-5" />
                       Falta
@@ -456,6 +481,45 @@ export const AttendanceList = () => {
           })
         )}
       </div>
+
+      {alunos.length > 0 && (
+        <Card className="sticky bottom-0 bg-background border-t-2">
+          <CardContent className="py-4">
+            {!isRegistered || isEditing ? (
+              <div className="flex gap-2">
+                <Button
+                  onClick={handleRegistrarPresencas}
+                  disabled={saving}
+                  className="flex-1 h-12"
+                  size="lg"
+                >
+                  {isEditing ? "Salvar Alterações" : "Registrar Presenças"}
+                </Button>
+                {isEditing && (
+                  <Button
+                    onClick={handleCancelarEdicao}
+                    disabled={saving}
+                    variant="outline"
+                    className="h-12"
+                    size="lg"
+                  >
+                    Cancelar
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <Button
+                onClick={handleEditar}
+                variant="outline"
+                className="w-full h-12"
+                size="lg"
+              >
+                Editar Presenças
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 };

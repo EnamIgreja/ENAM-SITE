@@ -30,7 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Loader2, Trash2, TrendingUp, PieChart } from "lucide-react";
+import { Plus, Loader2, Trash2, TrendingUp, PieChart, ChevronLeft, ChevronRight } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ChartContainer,
@@ -757,21 +757,29 @@ const LivroCaixa = () => {
 
               <div className="flex-1">
                 <Label htmlFor="ano-filtro">Ano</Label>
-                <Select
-                  value={selectedAno.toString()}
-                  onValueChange={(value) => setSelectedAno(parseInt(value))}
-                >
-                  <SelectTrigger id="ano-filtro">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="bg-background">
-                    {[2024, 2025, 2026].map((ano) => (
-                      <SelectItem key={ano} value={ano.toString()}>
-                        {ano}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    onClick={() => setSelectedAno(selectedAno - 1)}
+                    disabled={selectedAno <= 2024}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  <div className="flex-1 text-center font-semibold text-lg">
+                    {selectedAno}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    onClick={() => setSelectedAno(selectedAno + 1)}
+                    disabled={selectedAno >= 2026}
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
             </div>
           </CardContent>

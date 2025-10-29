@@ -30,7 +30,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Loader2, Trash2 } from "lucide-react";
+import { Plus, Loader2, Trash2, TrendingUp, PieChart } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import { PieChart as RechartsPie, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend, Tooltip } from "recharts";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -110,6 +117,8 @@ const LivroCaixa = () => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [saldoTotalGeral, setSaldoTotalGeral] = useState(0);
+  const [saidasPorCategoria, setSaidasPorCategoria] = useState<{ categoria: string; valor: number }[]>([]);
+  const [historico12Meses, setHistorico12Meses] = useState<{ mes: string; entradas: number; saidas: number }[]>([]);
   
   // Filtros
   const currentDate = new Date();
@@ -137,10 +146,12 @@ const LivroCaixa = () => {
   useEffect(() => {
     fetchAlunos();
     fetchSaldoGeral();
+    fetchHistorico12Meses();
   }, []);
 
   useEffect(() => {
     fetchEntries();
+    fetchSaidasPorCategoria();
   }, [selectedMes, selectedAno]);
 
   const fetchAlunos = async () => {
@@ -190,6 +201,68 @@ const LivroCaixa = () => {
       .reduce((acc, entry) => acc + Number(entry.valor), 0);
 
     setSaldoTotalGeral(entradas - saidas);
+  };
+
+  const fetchSaidasPorCategoria = async () => {
+    const { data, error } = await supabase
+      .from("caixa")
+      .select("categoria, valor")
+      .eq("tipo_movimento", "SAIDA")
+      .eq("mes_caixa", selectedMes)
+      .eq("ano_caixa", selectedAno);
+
+    if (error) {
+      console.error("Erro ao buscar saídas por categoria:", error);
+      return;
+    }
+
+    const categoriaMap = new Map<string, number>();
+    (data || []).forEach(entry => {
+      const categoria = entry.categoria || "Outros";
+      const valorAtual = categoriaMap.get(categoria) || 0;
+      categoriaMap.set(categoria, valorAtual + Number(entry.valor));
+    });
+
+    const resultado = Array.from(categoriaMap.entries()).map(([categoria, valor]) => ({
+      categoria,
+      valor
+    }));
+
+    setSaidasPorCategoria(resultado);
+  };
+
+  const fetchHistorico12Meses = async () => {
+    const mesesHistorico: { mes: string; entradas: number; saidas: number }[] = [];
+    const dataAtual = new Date();
+    
+    for (let i = 11; i >= 0; i--) {
+      const data = new Date(dataAtual.getFullYear(), dataAtual.getMonth() - i, 1);
+      const mes = data.getMonth() + 1;
+      const ano = data.getFullYear();
+      const mesNome = meses.find(m => m.num === mes)?.nome.substring(0, 3) || "";
+      
+      const { data: caixaData } = await supabase
+        .from("caixa")
+        .select("tipo_movimento, valor")
+        .eq("mes_caixa", mes)
+        .eq("ano_caixa", ano);
+
+      const entradas = (caixaData || [])
+        .filter(entry => entry.tipo_movimento === "ENTRADA")
+        .reduce((acc, entry) => acc + Number(entry.valor), 0);
+      
+      const saidas = (caixaData || [])
+        .filter(entry => entry.tipo_movimento === "SAIDA")
+        .reduce((acc, entry) => acc + Number(entry.valor), 0);
+
+      mesesHistorico.push({
+        mes: `${mesNome}/${ano.toString().substring(2)}`,
+        entradas,
+        saidas
+      });
+    }
+
+    setHistorico12Meses(mesesHistorico);
   };
 
   const calcularValor = (modalidade: string): number => {
@@ -412,7 +485,9 @@ const LivroCaixa = () => {
 
     // Reload entries
     fetchEntries();
-    fetchSaldoGeral(); // Atualizar saldo geral também
+    fetchSaldoGeral();
+    fetchSaidasPorCategoria();
+    fetchHistorico12Meses();
   };
 
   const handleDeleteEntry = async () => {
@@ -438,7 +513,9 @@ const LivroCaixa = () => {
 
     setEntryToDelete(null);
     fetchEntries();
-    fetchSaldoGeral(); // Atualizar saldo geral também
+    fetchSaldoGeral();
+    fetchSaidasPorCategoria();
+    fetchHistorico12Meses();
   };
 
   const mesNome = meses.find((m) => m.num === selectedMes)?.nome || "";
@@ -741,6 +818,152 @@ const LivroCaixa = () => {
                 </p>
               </div>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Dashboard de Análise Financeira */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="h-5 w-5" />
+              Análise Financeira
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Tabs defaultValue="saidas" className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="saidas">
+                  <PieChart className="h-4 w-4 mr-2" />
+                  Saídas por Categoria
+                </TabsTrigger>
+                <TabsTrigger value="historico">
+                  <TrendingUp className="h-4 w-4 mr-2" />
+                  Histórico 12 Meses
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="saidas" className="mt-6">
+                <div className="flex flex-col items-center">
+                  <h3 className="text-lg font-semibold mb-2">
+                    Composição de Saídas - {mesNome}/{selectedAno}
+                  </h3>
+                  {saidasPorCategoria.length === 0 ? (
+                    <div className="text-center py-12 text-muted-foreground">
+                      Nenhuma saída registrada para este mês
+                    </div>
+                  ) : (
+                    <>
+                      <ResponsiveContainer width="100%" height={400}>
+                        <RechartsPie>
+                          <Pie
+                            data={saidasPorCategoria}
+                            cx="50%"
+                            cy="50%"
+                            labelLine={false}
+                            label={({ categoria, valor }) => `${categoria}: R$ ${valor.toFixed(2)}`}
+                            outerRadius={120}
+                            innerRadius={60}
+                            fill="#8884d8"
+                            dataKey="valor"
+                          >
+                            {saidasPorCategoria.map((entry, index) => {
+                              const colors = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8", "#82CA9D"];
+                              return <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />;
+                            })}
+                          </Pie>
+                          <Tooltip 
+                            content={({ active, payload }) => {
+                              if (active && payload && payload.length) {
+                                const data = payload[0];
+                                const total = saidasPorCategoria.reduce((acc, item) => acc + item.valor, 0);
+                                const percentual = ((Number(data.value) / total) * 100).toFixed(1);
+                                return (
+                                  <div className="bg-background border border-border rounded-lg shadow-lg p-3">
+                                    <p className="font-semibold">{data.name}</p>
+                                    <p className="text-sm">R$ {Number(data.value).toFixed(2)}</p>
+                                    <p className="text-xs text-muted-foreground">{percentual}% do total</p>
+                                  </div>
+                                );
+                              }
+                              return null;
+                            }}
+                          />
+                        </RechartsPie>
+                      </ResponsiveContainer>
+                      <div className="mt-4 grid grid-cols-2 md:grid-cols-3 gap-4 w-full">
+                        {saidasPorCategoria.map((item, index) => {
+                          const colors = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8", "#82CA9D"];
+                          const total = saidasPorCategoria.reduce((acc, cat) => acc + cat.valor, 0);
+                          const percentual = ((item.valor / total) * 100).toFixed(1);
+                          return (
+                            <div key={index} className="flex items-center gap-2">
+                              <div 
+                                className="w-4 h-4 rounded-full" 
+                                style={{ backgroundColor: colors[index % colors.length] }}
+                              />
+                              <div className="flex-1">
+                                <p className="text-sm font-medium">{item.categoria}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  R$ {item.valor.toFixed(2)} ({percentual}%)
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="historico" className="mt-6">
+                <div className="flex flex-col items-center">
+                  <h3 className="text-lg font-semibold mb-2">
+                    Histórico de Entradas vs Saídas - Últimos 12 Meses
+                  </h3>
+                  <ResponsiveContainer width="100%" height={400}>
+                    <BarChart data={historico12Meses}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis 
+                        dataKey="mes" 
+                        tick={{ fontSize: 12 }}
+                        angle={-45}
+                        textAnchor="end"
+                        height={80}
+                      />
+                      <YAxis 
+                        tick={{ fontSize: 12 }}
+                        tickFormatter={(value) => `R$ ${value}`}
+                      />
+                      <Tooltip 
+                        content={({ active, payload }) => {
+                          if (active && payload && payload.length) {
+                            return (
+                              <div className="bg-background border border-border rounded-lg shadow-lg p-3">
+                                <p className="font-semibold mb-2">{payload[0].payload.mes}</p>
+                                <p className="text-sm text-green-600">
+                                  Entradas: R$ {Number(payload[0].value).toFixed(2)}
+                                </p>
+                                <p className="text-sm text-red-600">
+                                  Saídas: R$ {Number(payload[1].value).toFixed(2)}
+                                </p>
+                                <p className="text-sm font-semibold mt-1">
+                                  Saldo: R$ {(Number(payload[0].value) - Number(payload[1].value)).toFixed(2)}
+                                </p>
+                              </div>
+                            );
+                          }
+                          return null;
+                        }}
+                      />
+                      <Legend />
+                      <Bar dataKey="entradas" fill="#10b981" name="Entradas" />
+                      <Bar dataKey="saidas" fill="#ef4444" name="Saídas" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </TabsContent>
+            </Tabs>
           </CardContent>
         </Card>
 

@@ -112,6 +112,7 @@ const Pagamentos = () => {
   const [filtroTurma, setFiltroTurma] = useState<string>("todas");
   const [turmas, setTurmas] = useState<Array<{ id: string; nome: string; modalidade: string }>>([]);
   const anoAtual = new Date().getFullYear();
+  const [anoSelecionado, setAnoSelecionado] = useState<number>(anoAtual);
   
   // Estados para o modal de confirmação de baixa
   const [confirmacaoBaixaOpen, setConfirmacaoBaixaOpen] = useState(false);
@@ -126,7 +127,7 @@ const Pagamentos = () => {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [anoSelecionado]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -156,8 +157,8 @@ const Pagamentos = () => {
     const { data: pagamentosData, error: pagamentosError } = await supabase
       .from("pagamentos")
       .select("id, aluno_id, mes_referencia, status, valor, boleto_url, data_vencimento, comprovante_url, data_pagamento, valor_pago, nome_pagador, valor_recebido, data_recebimento")
-      .gte("mes_referencia", `${anoAtual}-01-01`)
-      .lte("mes_referencia", `${anoAtual}-12-31`);
+      .gte("mes_referencia", `${anoSelecionado}-01-01`)
+      .lte("mes_referencia", `${anoSelecionado}-12-31`);
 
     if (pagamentosError) {
       toast.error("Erro ao carregar pagamentos");
@@ -174,7 +175,7 @@ const Pagamentos = () => {
     const aluno = alunos.find(a => a.id === alunoId);
     if (!aluno) return "pendente";
 
-    const mesFormatado = `${anoAtual}-${String(mes).padStart(2, "0")}-01`;
+    const mesFormatado = `${anoSelecionado}-${String(mes).padStart(2, "0")}-01`;
     const pagamento = pagamentos.find(
       (p) => p.aluno_id === alunoId && p.mes_referencia === mesFormatado
     );
@@ -194,7 +195,7 @@ const Pagamentos = () => {
   };
 
   const getPagamentoId = (alunoId: string, mes: number) => {
-    const mesFormatado = `${anoAtual}-${String(mes).padStart(2, "0")}-01`;
+    const mesFormatado = `${anoSelecionado}-${String(mes).padStart(2, "0")}-01`;
     const pagamento = pagamentos.find(
       (p) => p.aluno_id === alunoId && p.mes_referencia === mesFormatado
     );
@@ -202,7 +203,7 @@ const Pagamentos = () => {
   };
 
   const getBoletoUrl = (alunoId: string, mes: number) => {
-    const mesFormatado = `${anoAtual}-${String(mes).padStart(2, "0")}-01`;
+    const mesFormatado = `${anoSelecionado}-${String(mes).padStart(2, "0")}-01`;
     const pagamento = pagamentos.find(
       (p) => p.aluno_id === alunoId && p.mes_referencia === mesFormatado
     );
@@ -210,7 +211,7 @@ const Pagamentos = () => {
   };
 
   const getComprovanteUrl = (alunoId: string, mes: number) => {
-    const mesFormatado = `${anoAtual}-${String(mes).padStart(2, "0")}-01`;
+    const mesFormatado = `${anoSelecionado}-${String(mes).padStart(2, "0")}-01`;
     const pagamento = pagamentos.find(
       (p) => p.aluno_id === alunoId && p.mes_referencia === mesFormatado
     );
@@ -218,7 +219,7 @@ const Pagamentos = () => {
   };
 
   const getDataVencimento = (alunoId: string, mes: number) => {
-    const mesFormatado = `${anoAtual}-${String(mes).padStart(2, "0")}-01`;
+    const mesFormatado = `${anoSelecionado}-${String(mes).padStart(2, "0")}-01`;
     const pagamento = pagamentos.find(
       (p) => p.aluno_id === alunoId && p.mes_referencia === mesFormatado
     );
@@ -321,7 +322,7 @@ ${boletoUrl}
       }
 
       // Atualizar registro de pagamento removendo o boleto_url
-      const mesFormatado = `${anoAtual}-${String(mes).padStart(2, "0")}-01`;
+      const mesFormatado = `${anoSelecionado}-${String(mes).padStart(2, "0")}-01`;
       const pagamentoId = getPagamentoId(alunoId, mes);
 
       if (pagamentoId) {
@@ -355,7 +356,7 @@ ${boletoUrl}
   ) => {
     // Se mudou para pago, abrir modal de confirmação
     if (novoStatus === "pago_boleto" || novoStatus === "pago_pix") {
-      const mesFormatado = `${anoAtual}-${String(mes).padStart(2, "0")}-01`;
+      const mesFormatado = `${anoSelecionado}-${String(mes).padStart(2, "0")}-01`;
       const pagamentoId = getPagamentoId(alunoId, mes);
       const pagamento = pagamentos.find(
         (p) => p.aluno_id === alunoId && p.mes_referencia === mesFormatado
@@ -379,7 +380,7 @@ ${boletoUrl}
     }
 
     // Para outros status, atualizar diretamente
-    const mesFormatado = `${anoAtual}-${String(mes).padStart(2, "0")}-01`;
+    const mesFormatado = `${anoSelecionado}-${String(mes).padStart(2, "0")}-01`;
     const pagamentoId = getPagamentoId(alunoId, mes);
 
     if (pagamentoId) {
@@ -423,7 +424,7 @@ ${boletoUrl}
     if (!baixaPendente) return;
 
     const { alunoId, mes, novoStatus, pagamentoId } = baixaPendente;
-    const mesFormatado = `${anoAtual}-${String(mes).padStart(2, "0")}-01`;
+    const mesFormatado = `${anoSelecionado}-${String(mes).padStart(2, "0")}-01`;
 
     try {
       let finalPagamentoId = pagamentoId;
@@ -539,13 +540,29 @@ ${boletoUrl}
       <Header />
       <main className="container mx-auto px-4 py-8">
         <div className="mb-8">
-          <h2 className="text-3xl font-bold mb-2">Pagamentos {anoAtual}</h2>
+          <h2 className="text-3xl font-bold mb-2">Pagamentos {anoSelecionado}</h2>
           <p className="text-muted-foreground">
             Gerencie os pagamentos mensais de todos os alunos
           </p>
         </div>
 
         <div className="mb-6 flex flex-wrap gap-4">
+          <div className="flex-1 min-w-[200px]">
+            <label className="text-sm font-medium mb-2 block">Ano</label>
+            <Select value={anoSelecionado.toString()} onValueChange={(value) => setAnoSelecionado(Number(value))}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione o ano" />
+              </SelectTrigger>
+              <SelectContent>
+                {[2023, 2024, 2025, 2026, 2027].map((ano) => (
+                  <SelectItem key={ano} value={ano.toString()}>
+                    {ano}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
           <div className="flex-1 min-w-[200px]">
             <label className="text-sm font-medium mb-2 block">Modalidade</label>
             <Select value={filtroModalidade} onValueChange={(value) => {
@@ -734,13 +751,13 @@ ${boletoUrl}
                                   </>
                                 ) : (
                                   <UploadBoletoDialog
-                                    alunoId={aluno.id}
-                                    alunoNome={aluno.nome_aluno}
-                                    mes={mes.numero}
-                                    ano={anoAtual}
-                                    modalidade={aluno.turmas?.modalidade}
-                                    onUploadSuccess={fetchData}
-                                  />
+                                     alunoId={aluno.id}
+                                     alunoNome={aluno.nome_aluno}
+                                     mes={mes.numero}
+                                     ano={anoSelecionado}
+                                     modalidade={aluno.turmas?.modalidade}
+                                     onUploadSuccess={fetchData}
+                                   />
                                 )}
                               </>
                             )}
@@ -778,11 +795,11 @@ ${boletoUrl}
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
                                           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                          <AlertDialogAction
-                                            onClick={async () => {
-                                              const mesFormatado = `${anoAtual}-${String(mes.numero).padStart(2, "0")}-01`;
-                                              const pagamentoId = getPagamentoId(aluno.id, mes.numero);
-                                              const comprovanteUrl = getComprovanteUrl(aluno.id, mes.numero);
+                                           <AlertDialogAction
+                                             onClick={async () => {
+                                               const mesFormatado = `${anoSelecionado}-${String(mes.numero).padStart(2, "0")}-01`;
+                                               const pagamentoId = getPagamentoId(aluno.id, mes.numero);
+                                               const comprovanteUrl = getComprovanteUrl(aluno.id, mes.numero);
 
                                               if (pagamentoId && comprovanteUrl) {
                                                 try {

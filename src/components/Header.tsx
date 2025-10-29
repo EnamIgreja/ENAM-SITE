@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 
 const Header = () => {
   const location = useLocation();
-  const { signOut } = useAuth(false);
+  const { signOut, isAdmin } = useAuth(false);
 
   return (
     <header className="border-b bg-gradient-to-br from-primary via-primary to-secondary shadow-lg">
@@ -22,39 +22,43 @@ const Header = () => {
           </div>
 
           <nav className="flex gap-2 items-center">
-            <Link
-              to="/"
-              className={cn(
-                "px-4 py-2 rounded-lg font-medium transition-colors",
-                location.pathname === "/"
-                  ? "bg-secondary text-secondary-foreground shadow-md"
-                  : "text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground"
-              )}
-            >
-              Alunos
-            </Link>
-            <Link
-              to="/pagamentos"
-              className={cn(
-                "px-4 py-2 rounded-lg font-medium transition-colors",
-                location.pathname === "/pagamentos"
-                  ? "bg-secondary text-secondary-foreground shadow-md"
-                  : "text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground"
-              )}
-            >
-              Pagamentos
-            </Link>
-            <Link
-              to="/livro-caixa"
-              className={cn(
-                "px-4 py-2 rounded-lg font-medium transition-colors",
-                location.pathname === "/livro-caixa"
-                  ? "bg-secondary text-secondary-foreground shadow-md"
-                  : "text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground"
-              )}
-            >
-              Livro Caixa
-            </Link>
+            {isAdmin && (
+              <>
+                <Link
+                  to="/"
+                  className={cn(
+                    "px-4 py-2 rounded-lg font-medium transition-colors",
+                    location.pathname === "/"
+                      ? "bg-secondary text-secondary-foreground shadow-md"
+                      : "text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                  )}
+                >
+                  Alunos
+                </Link>
+                <Link
+                  to="/pagamentos"
+                  className={cn(
+                    "px-4 py-2 rounded-lg font-medium transition-colors",
+                    location.pathname === "/pagamentos"
+                      ? "bg-secondary text-secondary-foreground shadow-md"
+                      : "text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                  )}
+                >
+                  Pagamentos
+                </Link>
+                <Link
+                  to="/livro-caixa"
+                  className={cn(
+                    "px-4 py-2 rounded-lg font-medium transition-colors",
+                    location.pathname === "/livro-caixa"
+                      ? "bg-secondary text-secondary-foreground shadow-md"
+                      : "text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                  )}
+                >
+                  Livro Caixa
+                </Link>
+              </>
+            )}
             <Button
               variant="ghost"
               size="sm"

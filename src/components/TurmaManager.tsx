@@ -3,6 +3,7 @@ import { Plus, X, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -28,12 +29,15 @@ interface TurmaManagerProps {
   onOpenChange: (open: boolean) => void;
 }
 
+const DIAS_SEMANA = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
+
 const TurmaManager = ({ open, onOpenChange }: TurmaManagerProps) => {
-  const [turmas, setTurmas] = useState<Array<{ id: string; nome: string; modalidade: string; professor_id: string | null; professores?: { nome_completo: string } }>>([]);
+  const [turmas, setTurmas] = useState<Array<{ id: string; nome: string; modalidade: string; professor_id: string | null; dias_da_semana: string[]; professores?: { nome_completo: string } }>>([]);
   const [professores, setProfessores] = useState<Array<{ id: string; nome_completo: string; modalidade: string }>>([]);
   const [novaTurma, setNovaTurma] = useState("");
   const [novaModalidade, setNovaModalidade] = useState("");
   const [professorId, setProfessorId] = useState("");
+  const [diasSelecionados, setDiasSelecionados] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [showProfessorManager, setShowProfessorManager] = useState(false);
 
@@ -79,11 +83,17 @@ const TurmaManager = ({ open, onOpenChange }: TurmaManagerProps) => {
       return;
     }
 
+    if (diasSelecionados.length === 0) {
+      toast.error("Selecione pelo menos um dia da semana");
+      return;
+    }
+
     setLoading(true);
     const { error } = await supabase.from("turmas").insert({ 
       nome: novaTurma,
       modalidade: novaModalidade,
-      professor_id: professorId
+      professor_id: professorId,
+      dias_da_semana: diasSelecionados
     });
 
     if (error) {
@@ -97,10 +107,19 @@ const TurmaManager = ({ open, onOpenChange }: TurmaManagerProps) => {
       setNovaTurma("");
       setNovaModalidade("");
       setProfessorId("");
+      setDiasSelecionados([]);
       fetchTurmas();
     }
 
     setLoading(false);
+  };
+
+  const toggleDia = (dia: string) => {
+    setDiasSelecionados(prev => 
+      prev.includes(dia) 
+        ? prev.filter(d => d !== dia)
+        : [...prev, dia]
+    );
   };
 
   const handleDeleteTurma = async (id: string) => {
@@ -179,6 +198,26 @@ const TurmaManager = ({ open, onOpenChange }: TurmaManagerProps) => {
               </Select>
             </div>
             <div className="space-y-2">
+              <Label>Dias da Semana</Label>
+              <div className="grid grid-cols-2 gap-2">
+                {DIAS_SEMANA.map((dia) => (
+                  <div key={dia} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={dia}
+                      checked={diasSelecionados.includes(dia)}
+                      onCheckedChange={() => toggleDia(dia)}
+                    />
+                    <label
+                      htmlFor={dia}
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                    >
+                      {dia}
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-2">
               <Label htmlFor="novaTurma">Nome da Turma</Label>
               <div className="flex gap-2">
                 <Input
@@ -214,6 +253,11 @@ const TurmaManager = ({ open, onOpenChange }: TurmaManagerProps) => {
                   {turma.professores && (
                     <span className="text-xs text-muted-foreground">
                       Prof: {turma.professores.nome_completo}
+                    </span>
+                  )}
+                  {turma.dias_da_semana && turma.dias_da_semana.length > 0 && (
+                    <span className="text-xs text-muted-foreground">
+                      Dias: {turma.dias_da_semana.join(", ")}
                     </span>
                   )}
                 </Badge>

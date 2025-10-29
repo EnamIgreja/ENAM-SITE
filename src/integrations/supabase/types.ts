@@ -277,6 +277,7 @@ export type Database = {
       turmas: {
         Row: {
           created_at: string
+          dias_da_semana: string[] | null
           id: string
           modalidade: string
           nome: string
@@ -284,6 +285,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          dias_da_semana?: string[] | null
           id?: string
           modalidade: string
           nome: string
@@ -291,6 +293,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          dias_da_semana?: string[] | null
           id?: string
           modalidade?: string
           nome?: string

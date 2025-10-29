@@ -2,11 +2,10 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Check, X, Phone, CalendarIcon } from "lucide-react";
-import { format } from "date-fns";
+import { Check, X, Phone, ChevronLeft, ChevronRight } from "lucide-react";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 
@@ -24,17 +23,105 @@ interface Presenca {
   status: "PRESENTE" | "AUSENTE" | "JUSTIFICADA";
 }
 
+interface Turma {
+  id: string;
+  nome: string;
+  modalidade: string;
+  dias_da_semana: string[];
+}
+
+const DIAS_SEMANA_MAP: { [key: number]: string } = {
+  0: "Domingo",
+  1: "Segunda",
+  2: "Terça",
+  3: "Quarta",
+  4: "Quinta",
+  5: "Sexta",
+  6: "Sábado",
+};
+
 export const AttendanceList = () => {
   const [alunos, setAlunos] = useState<Aluno[]>([]);
+  const [turmas, setTurmas] = useState<Turma[]>([]);
+  const [selectedTurma, setSelectedTurma] = useState<string>("");
   const [presencas, setPresencas] = useState<Map<string, Presenca>>(new Map());
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const [availableDates, setAvailableDates] = useState<Date[]>([]);
+  const [currentMonthOffset, setCurrentMonthOffset] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    fetchAlunos();
-    fetchPresencas();
-  }, [selectedDate]);
+    fetchTurmas();
+  }, []);
+
+  useEffect(() => {
+    if (selectedTurma) {
+      fetchAlunos();
+      calculateAvailableDates();
+    }
+  }, [selectedTurma, currentMonthOffset]);
+
+  useEffect(() => {
+    if (selectedDate && selectedTurma) {
+      fetchPresencas();
+    }
+  }, [selectedDate, selectedTurma]);
+
+  const fetchTurmas = async () => {
+    try {
+      setLoading(true);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Usuário não autenticado");
+
+      const { data, error } = await supabase
+        .from("turmas")
+        .select("id, nome, modalidade, dias_da_semana, professores!inner(id)")
+        .order("nome");
+
+      if (error) throw error;
+      setTurmas(data || []);
+      
+      if (data && data.length > 0) {
+        setSelectedTurma(data[0].id);
+      }
+    } catch (error: any) {
+      toast.error("Erro ao carregar turmas: " + error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const calculateAvailableDates = () => {
+    const turma = turmas.find(t => t.id === selectedTurma);
+    if (!turma || !turma.dias_da_semana || turma.dias_da_semana.length === 0) {
+      setAvailableDates([]);
+      return;
+    }
+
+    const today = new Date();
+    const targetMonth = new Date(today.getFullYear(), today.getMonth() + currentMonthOffset, 1);
+    const start = startOfMonth(targetMonth);
+    const end = endOfMonth(targetMonth);
+    const allDaysInMonth = eachDayOfInterval({ start, end });
+
+    const filtered = allDaysInMonth.filter(date => {
+      const dayOfWeek = getDay(date);
+      const dayName = DIAS_SEMANA_MAP[dayOfWeek];
+      return turma.dias_da_semana.includes(dayName);
+    });
+
+    setAvailableDates(filtered);
+    
+    // Set initial date to today if it's in the available dates, otherwise first available
+    if (currentMonthOffset === 0) {
+      const todayFormatted = format(today, "yyyy-MM-dd");
+      const todayAvailable = filtered.find(d => format(d, "yyyy-MM-dd") === todayFormatted);
+      setSelectedDate(todayAvailable || filtered[0] || today);
+    } else if (filtered.length > 0) {
+      setSelectedDate(filtered[0]);
+    }
+  };
 
   const fetchAlunos = async () => {
     try {
@@ -42,6 +129,7 @@ export const AttendanceList = () => {
       const { data, error } = await supabase
         .from("alunos")
         .select("*")
+        .eq("turma_id", selectedTurma)
         .order("nome_aluno");
 
       if (error) throw error;
@@ -143,42 +231,88 @@ export const AttendanceList = () => {
     );
   }
 
+  const currentMonth = new Date(new Date().getFullYear(), new Date().getMonth() + currentMonthOffset, 1);
+  const monthName = format(currentMonth, "MMMM yyyy", { locale: ptBR });
+
   return (
     <div className="space-y-4 pb-20">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center justify-between">
-            <span>Selecionar Data</span>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className={cn(
-                    "justify-start text-left font-normal",
-                    !selectedDate && "text-muted-foreground"
-                  )}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {selectedDate ? (
-                    format(selectedDate, "dd/MM/yyyy", { locale: ptBR })
-                  ) : (
-                    <span>Selecione a data</span>
-                  )}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="end">
-                <Calendar
-                  mode="single"
-                  selected={selectedDate}
-                  onSelect={(date) => date && setSelectedDate(date)}
-                  initialFocus
-                  locale={ptBR}
-                />
-              </PopoverContent>
-            </Popover>
-          </CardTitle>
+          <CardTitle>Selecionar Turma</CardTitle>
         </CardHeader>
+        <CardContent>
+          <Select value={selectedTurma} onValueChange={setSelectedTurma}>
+            <SelectTrigger>
+              <SelectValue placeholder="Selecione uma turma" />
+            </SelectTrigger>
+            <SelectContent>
+              {turmas.map((turma) => (
+                <SelectItem key={turma.id} value={turma.id}>
+                  [{turma.modalidade}] {turma.nome}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </CardContent>
       </Card>
+
+      {selectedTurma && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center justify-between">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setCurrentMonthOffset(prev => prev - 1)}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <span className="capitalize">{monthName}</span>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setCurrentMonthOffset(prev => prev + 1)}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {availableDates.length === 0 ? (
+              <p className="text-center text-muted-foreground py-4">
+                Nenhum dia de aula neste mês
+              </p>
+            ) : (
+              <div className="flex gap-2 overflow-x-auto pb-2">
+                {availableDates.map((date) => {
+                  const isSelected = format(date, "yyyy-MM-dd") === format(selectedDate, "yyyy-MM-dd");
+                  return (
+                    <Button
+                      key={date.toISOString()}
+                      variant={isSelected ? "default" : "outline"}
+                      className={cn(
+                        "flex-shrink-0 flex flex-col items-center min-w-[70px] h-auto py-3",
+                        isSelected && "bg-primary"
+                      )}
+                      onClick={() => setSelectedDate(date)}
+                    >
+                      <span className="text-xs uppercase">
+                        {format(date, "EEE", { locale: ptBR })}
+                      </span>
+                      <span className="text-2xl font-bold">
+                        {format(date, "dd")}
+                      </span>
+                      <span className="text-xs">
+                        {format(date, "MMM", { locale: ptBR })}
+                      </span>
+                    </Button>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <div className="space-y-3">
         {alunos.length === 0 ? (

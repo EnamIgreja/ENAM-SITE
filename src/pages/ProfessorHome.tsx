@@ -119,28 +119,57 @@ const ProfessorHome = () => {
 
     if (!alunosData) return;
 
-    // Buscar pagamentos do mês
+    // Buscar todos os pagamentos pendentes de cada aluno para verificar inadimplência
+    const { data: pagamentosPendentes } = await supabase
+      .from("pagamentos")
+      .select("aluno_id, status")
+      .in("aluno_id", alunosData.map((a: any) => a.id))
+      .eq("status", "pendente");
+
+    // Contar mensalidades pendentes por aluno
+    const inadimplenciaPorAluno = new Map<string, number>();
+    pagamentosPendentes?.forEach((pag) => {
+      const count = inadimplenciaPorAluno.get(pag.aluno_id) || 0;
+      inadimplenciaPorAluno.set(pag.aluno_id, count + 1);
+    });
+
+    // Buscar pagamentos do mês atual
     const primeiroDiaMes = new Date(anoAtual, mesAtual - 1, 1);
     const ultimoDiaMes = new Date(anoAtual, mesAtual, 0);
 
     const { data: pagamentosData } = await supabase
       .from("pagamentos")
-      .select("aluno_id, valor_pago, valor_recebido")
+      .select("aluno_id, valor_pago, valor_recebido, valor")
       .gte("mes_referencia", format(primeiroDiaMes, "yyyy-MM-dd"))
       .lte("mes_referencia", format(ultimoDiaMes, "yyyy-MM-dd"))
-      .in("aluno_id", alunosData.map((a: any) => a.id))
-      .or("valor_pago.not.is.null,valor_recebido.not.is.null");
+      .in("aluno_id", alunosData.map((a: any) => a.id));
 
-    // Usar valor_pago (novo) ou valor_recebido (antigo) para compatibilidade
-    const totalMensalidades = pagamentosData?.reduce((sum, p) => {
-      const valor = Number(p.valor_pago || p.valor_recebido || 0);
-      return sum + valor;
-    }, 0) || 0;
-    
-    const qtdAlunos = alunosData.length;
-    const repasseCalculado = totalMensalidades - (20 * qtdAlunos);
+    let repasseTotal = 0;
 
-    setRepasse(Math.max(0, repasseCalculado));
+    // Calcular repasse por aluno (todos os matriculados, não apenas os que pagaram)
+    alunosData.forEach((aluno: any) => {
+      // Verificar inadimplência: se tem 3 ou mais pendentes, não recebe repasse
+      const mensalidadesPendentes = inadimplenciaPorAluno.get(aluno.id) || 0;
+      
+      if (mensalidadesPendentes >= 3) {
+        // Aluno inadimplente grave: não gera repasse
+        return;
+      }
+
+      // Buscar o pagamento do mês atual deste aluno
+      const pagamentoMes = pagamentosData?.find((p) => p.aluno_id === aluno.id);
+      
+      // Valor da mensalidade (usar valor do pagamento ou padrão 100)
+      const valorMensalidade = pagamentoMes 
+        ? Number(pagamentoMes.valor_pago || pagamentoMes.valor_recebido || pagamentoMes.valor || 100)
+        : 100;
+
+      // Calcular repasse: mensalidade - 20
+      const repasseAluno = valorMensalidade - 20;
+      repasseTotal += Math.max(0, repasseAluno);
+    });
+
+    setRepasse(Math.max(0, repasseTotal));
   };
 
   const handleMarcarPresenca = () => {

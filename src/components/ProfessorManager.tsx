@@ -28,7 +28,7 @@ interface ProfessorManagerProps {
 }
 
 const ProfessorManager = ({ open, onOpenChange }: ProfessorManagerProps) => {
-  const [professores, setProfessores] = useState<Array<{ id: string; nome_completo: string; telefone: string; modalidade: string }>>([]);
+  const [professores, setProfessores] = useState<Array<{ id: string; nome_completo: string; telefone: string; modalidade: string; user_id: string | null }>>([]);
   const [nomeCompleto, setNomeCompleto] = useState("");
   const [telefone, setTelefone] = useState("");
   const [modalidade, setModalidade] = useState("");
@@ -206,7 +206,10 @@ const ProfessorManager = ({ open, onOpenChange }: ProfessorManagerProps) => {
                 <Badge key={prof.id} variant="secondary" className="pr-1 flex items-center gap-1">
                   <div className="flex flex-col items-start">
                     <span>{prof.nome_completo}</span>
-                    <span className="text-xs text-muted-foreground">{prof.modalidade} - {prof.telefone}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {prof.modalidade} - {prof.telefone}
+                      {prof.user_id && " ✓ Login configurado"}
+                    </span>
                   </div>
                   <Button
                     variant="ghost"

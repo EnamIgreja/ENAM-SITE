@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Check, X, Phone, ChevronLeft, ChevronRight } from "lucide-react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay } from "date-fns";
@@ -30,6 +31,12 @@ interface Turma {
   dias_da_semana: string[];
 }
 
+interface AlunoStats {
+  presencas: number;
+  faltas: number;
+  taxaPresenca: number;
+}
+
 const DIAS_SEMANA_MAP: { [key: number]: string } = {
   0: "Domingo",
   1: "Segunda",
@@ -50,6 +57,7 @@ export const AttendanceList = () => {
   const [currentMonthOffset, setCurrentMonthOffset] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [alunosStats, setAlunosStats] = useState<Map<string, AlunoStats>>(new Map());
 
   useEffect(() => {
     fetchTurmas();
@@ -67,6 +75,12 @@ export const AttendanceList = () => {
       fetchPresencas();
     }
   }, [selectedDate, selectedTurma]);
+
+  useEffect(() => {
+    if (selectedTurma && availableDates.length > 0) {
+      fetchAlunosStats();
+    }
+  }, [selectedTurma, availableDates]);
 
   const fetchTurmas = async () => {
     try {
@@ -161,6 +175,42 @@ export const AttendanceList = () => {
       setPresencas(presencasMap);
     } catch (error: any) {
       toast.error("Erro ao carregar presenças: " + error.message);
+    }
+  };
+
+  const fetchAlunosStats = async () => {
+    try {
+      const start = startOfMonth(availableDates[0]);
+      const end = endOfMonth(availableDates[availableDates.length - 1]);
+
+      const { data, error } = await supabase
+        .from("presencas")
+        .select("aluno_id, status")
+        .eq("turma_id", selectedTurma)
+        .gte("data", format(start, "yyyy-MM-dd"))
+        .lte("data", format(end, "yyyy-MM-dd"));
+
+      if (error) throw error;
+
+      const statsMap = new Map<string, AlunoStats>();
+      const totalAulasNoMes = availableDates.length;
+
+      alunos.forEach((aluno) => {
+        const presencasAluno = data?.filter((p) => p.aluno_id === aluno.id) || [];
+        const presencas = presencasAluno.filter((p) => p.status === "PRESENTE").length;
+        const faltas = presencasAluno.filter((p) => p.status === "AUSENTE" || p.status === "JUSTIFICADA").length;
+        const taxaPresenca = totalAulasNoMes > 0 ? (presencas / totalAulasNoMes) * 100 : 0;
+
+        statsMap.set(aluno.id, {
+          presencas,
+          faltas,
+          taxaPresenca: Math.round(taxaPresenca),
+        });
+      });
+
+      setAlunosStats(statsMap);
+    } catch (error: any) {
+      toast.error("Erro ao carregar estatísticas: " + error.message);
     }
   };
 
@@ -326,6 +376,7 @@ export const AttendanceList = () => {
         ) : (
           alunos.map((aluno) => {
             const status = getPresencaStatus(aluno.id);
+            const stats = alunosStats.get(aluno.id);
             const contactName = aluno.maior_de_idade
               ? aluno.nome_aluno
               : aluno.nome_responsavel || aluno.nome_aluno;
@@ -346,6 +397,20 @@ export const AttendanceList = () => {
                       {aluno.maior_de_idade ? "Aluno" : "Responsável"}: {contactName}
                     </p>
                   </div>
+
+                  {stats && (
+                    <div className="flex gap-2 flex-wrap">
+                      <Badge variant="secondary" className="bg-green-100 text-green-800">
+                        Presenças: {stats.presencas}
+                      </Badge>
+                      <Badge variant="secondary" className="bg-red-100 text-red-800">
+                        Faltas: {stats.faltas}
+                      </Badge>
+                      <Badge variant="secondary" className="bg-blue-100 text-blue-800">
+                        Taxa: {stats.taxaPresenca}%
+                      </Badge>
+                    </div>
+                  )}
 
                   {aluno.telefone_celular && (
                     <Button

@@ -109,6 +109,19 @@ const categorias = [
   "Outros"
 ];
 
+// Mapeamento fixo de cores por categoria
+const getCategoriaColor = (categoria: string): string => {
+  const colorMap: Record<string, string> = {
+    "Mensalidade": "#0088FE",
+    "Fardamento": "#00C49F",
+    "Mensalidade e Matrícula": "#FFBB28",
+    "Ofertas": "#FF8042",
+    "Espetáculo": "#8884D8",
+    "Outros": "#82CA9D"
+  };
+  return colorMap[categoria] || "#999999";
+};
+
 const LivroCaixa = () => {
   const { loading: authLoading } = useAuth();
   const { toast } = useToast();
@@ -921,9 +934,8 @@ const LivroCaixa = () => {
                               fill="#8884d8"
                               dataKey="valor"
                             >
-                              {movimentacoesPorCategoria.map((entry, index) => {
-                                const colors = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8", "#82CA9D"];
-                                return <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />;
+                              {movimentacoesPorCategoria.map((entry) => {
+                                return <Cell key={`cell-${entry.categoria}`} fill={getCategoriaColor(entry.categoria)} />;
                               })}
                             </Pie>
                             <Tooltip 
@@ -946,15 +958,14 @@ const LivroCaixa = () => {
                           </RechartsPie>
                         </ResponsiveContainer>
                         <div className="mt-4 grid grid-cols-1 gap-2 w-full">
-                          {movimentacoesPorCategoria.map((item, index) => {
-                            const colors = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8", "#82CA9D"];
+                          {movimentacoesPorCategoria.map((item) => {
                             const total = movimentacoesPorCategoria.reduce((acc, cat) => acc + cat.valor, 0);
                             const percentual = ((item.valor / total) * 100).toFixed(1);
                             return (
-                              <div key={index} className="flex items-center gap-2">
+                              <div key={item.categoria} className="flex items-center gap-2">
                                 <div 
                                   className="w-4 h-4 rounded-full" 
-                                  style={{ backgroundColor: colors[index % colors.length] }}
+                                  style={{ backgroundColor: getCategoriaColor(item.categoria) }}
                                 />
                                 <div className="flex-1">
                                   <p className="text-sm font-medium">{item.categoria}</p>
@@ -994,9 +1005,8 @@ const LivroCaixa = () => {
                               fill="#8884d8"
                               dataKey="valor"
                             >
-                              {movimentacoesPorCategoriaTotal.map((entry, index) => {
-                                const colors = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8", "#82CA9D"];
-                                return <Cell key={`cell-total-${index}`} fill={colors[index % colors.length]} />;
+                              {movimentacoesPorCategoriaTotal.map((entry) => {
+                                return <Cell key={`cell-total-${entry.categoria}`} fill={getCategoriaColor(entry.categoria)} />;
                               })}
                             </Pie>
                             <Tooltip 
@@ -1019,15 +1029,14 @@ const LivroCaixa = () => {
                           </RechartsPie>
                         </ResponsiveContainer>
                         <div className="mt-4 grid grid-cols-1 gap-2 w-full">
-                          {movimentacoesPorCategoriaTotal.map((item, index) => {
-                            const colors = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8", "#82CA9D"];
+                          {movimentacoesPorCategoriaTotal.map((item) => {
                             const total = movimentacoesPorCategoriaTotal.reduce((acc, cat) => acc + cat.valor, 0);
                             const percentual = ((item.valor / total) * 100).toFixed(1);
                             return (
-                              <div key={index} className="flex items-center gap-2">
+                              <div key={item.categoria} className="flex items-center gap-2">
                                 <div 
                                   className="w-4 h-4 rounded-full" 
-                                  style={{ backgroundColor: colors[index % colors.length] }}
+                                  style={{ backgroundColor: getCategoriaColor(item.categoria) }}
                                 />
                                 <div className="flex-1">
                                   <p className="text-sm font-medium">{item.categoria}</p>

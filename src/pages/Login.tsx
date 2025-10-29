@@ -33,9 +33,9 @@ const Login = () => {
           .single();
 
         if (roleData?.role === "admin") {
-          navigate("/");
+          navigate("/", { replace: true });
         } else if (roleData?.role === "professor") {
-          navigate("/professor/home");
+          navigate("/professor/home", { replace: true });
         }
       }
     };
@@ -83,10 +83,10 @@ const Login = () => {
 
         if (roleData.role === "admin") {
           toast.success("Login realizado com sucesso!");
-          navigate("/");
+          navigate("/", { replace: true });
         } else if (roleData.role === "professor") {
           toast.success("Bem-vindo, professor!");
-          navigate("/professor/home");
+          navigate("/professor/home", { replace: true });
         } else {
           await supabase.auth.signOut();
           toast.error("Acesso negado. Permissão inválida.");

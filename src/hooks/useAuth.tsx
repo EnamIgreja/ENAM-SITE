@@ -23,9 +23,10 @@ export const useAuth = (requireAuth = true, requireAdmin = true) => {
           }, 0);
         } else {
           setIsAdmin(false);
+          setIsProfessor(false);
           setLoading(false);
           if (requireAuth) {
-            navigate("/login");
+            navigate("/login", { replace: true });
           }
         }
       }
@@ -40,7 +41,7 @@ export const useAuth = (requireAuth = true, requireAdmin = true) => {
       } else {
         setLoading(false);
         if (requireAuth) {
-          navigate("/login");
+          navigate("/login", { replace: true });
         }
       }
     });
@@ -63,10 +64,10 @@ export const useAuth = (requireAuth = true, requireAdmin = true) => {
       
       if (requireAuth && requireAdmin && !adminStatus) {
         await supabase.auth.signOut();
-        navigate("/login");
+        navigate("/login", { replace: true });
       } else if (requireAuth && !requireAdmin && !adminStatus && !professorStatus) {
         await supabase.auth.signOut();
-        navigate("/login");
+        navigate("/login", { replace: true });
       }
     } catch (error) {
       setIsAdmin(false);
@@ -77,8 +78,25 @@ export const useAuth = (requireAuth = true, requireAdmin = true) => {
   };
 
   const signOut = async () => {
+    // Limpar estados locais primeiro
+    setSession(null);
+    setUser(null);
+    setIsAdmin(false);
+    setIsProfessor(false);
+    
+    // Fazer logout no Supabase
     await supabase.auth.signOut();
-    navigate("/login");
+    
+    // Limpar localStorage completamente para evitar cache no Lovable
+    const keysToRemove = Object.keys(localStorage).filter(key => 
+      key.startsWith('supabase') || key.includes('auth')
+    );
+    keysToRemove.forEach(key => localStorage.removeItem(key));
+    
+    // Pequeno delay para garantir que tudo foi limpo
+    setTimeout(() => {
+      navigate("/login", { replace: true });
+    }, 100);
   };
 
   return { user, session, loading, isAdmin, isProfessor, signOut };

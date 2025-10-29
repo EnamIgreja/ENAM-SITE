@@ -3,7 +3,7 @@ import Header from "@/components/Header";
 import { AttendanceList } from "@/components/AttendanceList";
 
 const ProfessorPresenca = () => {
-  const { loading, isProfessor } = useAuth();
+  const { loading, isProfessor } = useAuth(true, false);
 
   if (loading) {
     return (

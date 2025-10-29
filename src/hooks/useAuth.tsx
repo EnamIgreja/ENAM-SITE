@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Session, User } from "@supabase/supabase-js";
 
-export const useAuth = (requireAuth = true) => {
+export const useAuth = (requireAuth = true, requireAdmin = true) => {
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -46,7 +46,7 @@ export const useAuth = (requireAuth = true) => {
     });
 
     return () => subscription.unsubscribe();
-  }, [navigate, requireAuth]);
+  }, [navigate, requireAuth, requireAdmin]);
 
   const checkAdminRole = async (userId: string) => {
     try {
@@ -61,7 +61,10 @@ export const useAuth = (requireAuth = true) => {
       setIsAdmin(adminStatus);
       setIsProfessor(professorStatus);
       
-      if (requireAuth && !adminStatus && !professorStatus) {
+      if (requireAuth && requireAdmin && !adminStatus) {
+        await supabase.auth.signOut();
+        navigate("/login");
+      } else if (requireAuth && !requireAdmin && !adminStatus && !professorStatus) {
         await supabase.auth.signOut();
         navigate("/login");
       }

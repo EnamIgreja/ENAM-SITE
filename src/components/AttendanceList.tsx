@@ -76,7 +76,7 @@ export const AttendanceList = () => {
 
       const { data, error } = await supabase
         .from("turmas")
-        .select("id, nome, modalidade, dias_da_semana, professores!inner(id)")
+        .select("id, nome, modalidade, dias_da_semana")
         .order("nome");
 
       if (error) throw error;

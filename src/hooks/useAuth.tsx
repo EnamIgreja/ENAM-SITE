@@ -12,25 +12,32 @@ export const useAuth = (requireAuth = true, requireAdmin = true) => {
   const [isProfessor, setIsProfessor] = useState(false);
 
   useEffect(() => {
+    let isSubscribed = true;
+    
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
+        if (!isSubscribed) return;
+        
         setSession(session);
         setUser(session?.user ?? null);
         
         if (session?.user) {
           setTimeout(() => {
-            checkAdminRole(session.user.id);
+            if (isSubscribed) {
+              checkAdminRole(session.user.id);
+            }
           }, 0);
         } else {
           setIsAdmin(false);
           setIsProfessor(false);
           setLoading(false);
-          // Não redirecionar aqui - deixar a página de Login fazer isso
         }
       }
     );
 
     supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!isSubscribed) return;
+      
       setSession(session);
       setUser(session?.user ?? null);
       
@@ -38,13 +45,16 @@ export const useAuth = (requireAuth = true, requireAdmin = true) => {
         checkAdminRole(session.user.id);
       } else {
         setLoading(false);
-        if (requireAuth) {
-          navigate("/login");
+        if (requireAuth && isSubscribed) {
+          navigate("/login", { replace: true });
         }
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      isSubscribed = false;
+      subscription.unsubscribe();
+    };
   }, [navigate, requireAuth, requireAdmin]);
 
   const checkAdminRole = async (userId: string) => {
@@ -62,10 +72,10 @@ export const useAuth = (requireAuth = true, requireAdmin = true) => {
       
       if (requireAuth && requireAdmin && !adminStatus) {
         await supabase.auth.signOut();
-        navigate("/login");
+        navigate("/login", { replace: true });
       } else if (requireAuth && !requireAdmin && !adminStatus && !professorStatus) {
         await supabase.auth.signOut();
-        navigate("/login");
+        navigate("/login", { replace: true });
       }
     } catch (error) {
       setIsAdmin(false);
@@ -77,16 +87,21 @@ export const useAuth = (requireAuth = true, requireAdmin = true) => {
 
   const signOut = async () => {
     try {
-      await supabase.auth.signOut();
-      // Limpar estado local imediatamente
+      // Limpar estado local primeiro
       setSession(null);
       setUser(null);
       setIsAdmin(false);
       setIsProfessor(false);
+      
+      // Fazer logout no Supabase
+      await supabase.auth.signOut();
+      
       // Navegar para login
       navigate("/login", { replace: true });
     } catch (error) {
       console.error("Erro ao fazer logout:", error);
+      // Mesmo com erro, navegar para login
+      navigate("/login", { replace: true });
     }
   };
 

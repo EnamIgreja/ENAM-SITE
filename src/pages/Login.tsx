@@ -23,16 +23,15 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
-    let mounted = true;
-    
-    const checkUser = async () => {
+    // Verificar sessão apenas uma vez no mount
+    const checkInitialSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      if (session && mounted) {
+      if (session) {
         const { data: roleData } = await supabase
           .from("user_roles")
           .select("role")
           .eq("user_id", session.user.id)
-          .single();
+          .maybeSingle();
 
         if (roleData?.role === "admin") {
           navigate("/", { replace: true });
@@ -42,11 +41,7 @@ const Login = () => {
       }
     };
     
-    checkUser();
-    
-    return () => {
-      mounted = false;
-    };
+    checkInitialSession();
   }, [navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {

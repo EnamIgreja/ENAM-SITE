@@ -41,6 +41,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
   const [turmaId, setTurmaId] = useState("");
   const [maiorDeIdade, setMaiorDeIdade] = useState(false);
   const [bolsista, setBolsista] = useState(false);
+  const [dataContrato, setDataContrato] = useState<Date | undefined>(undefined);
   const [turmas, setTurmas] = useState<Array<{ id: string; nome: string; modalidade: string }>>([]);
   const [loading, setLoading] = useState(false);
 
@@ -96,6 +97,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
       setTurmaId(data.turma_id);
       setMaiorDeIdade(data.maior_de_idade || false);
       setBolsista(data.bolsista || false);
+      setDataContrato(data.data_contrato ? new Date(data.data_contrato) : undefined);
       
       // Buscar modalidade da turma
       const { data: turmaData } = await supabase
@@ -119,6 +121,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
     setTurmaId("");
     setMaiorDeIdade(false);
     setBolsista(false);
+    setDataContrato(undefined);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -144,6 +147,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
       turma_id: turmaId,
       maior_de_idade: maiorDeIdade,
       bolsista: bolsista,
+      data_contrato: dataContrato ? dataContrato.toISOString().split('T')[0] : null,
     };
 
     if (alunoId) {
@@ -298,6 +302,36 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Data de Início do Contrato</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className={cn(
+                    "w-full justify-start text-left font-normal",
+                    !dataContrato && "text-muted-foreground"
+                  )}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {dataContrato ? format(dataContrato, "dd/MM/yyyy") : "Selecione a data"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={dataContrato}
+                  onSelect={setDataContrato}
+                  initialFocus
+                  className="pointer-events-auto"
+                />
+              </PopoverContent>
+            </Popover>
+            <p className="text-xs text-muted-foreground">
+              Esta data será usada para controle de rematrícula (a cada 6 meses)
+            </p>
           </div>
 
           <DialogFooter>

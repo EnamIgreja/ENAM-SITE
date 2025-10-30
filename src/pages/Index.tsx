@@ -24,6 +24,7 @@ import AlunoCard from "@/components/AlunoCard";
 import AlunoForm from "@/components/AlunoForm";
 import TurmaManager from "@/components/TurmaManager";
 import DashboardStats from "@/components/DashboardStats";
+import RematriculaAlert from "@/components/RematriculaAlert";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
@@ -153,6 +154,10 @@ const Index = () => {
 
       <main className="container mx-auto px-4 py-8">
         <DashboardStats />
+        
+        <div className="mb-8">
+          <RematriculaAlert onEditAluno={handleEdit} />
+        </div>
         
         <div className="mb-8 space-y-4">
           <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">

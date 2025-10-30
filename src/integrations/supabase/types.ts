@@ -18,6 +18,7 @@ export type Database = {
         Row: {
           bolsista: boolean
           created_at: string
+          data_contrato: string | null
           id: string
           maior_de_idade: boolean
           nome_aluno: string
@@ -28,6 +29,7 @@ export type Database = {
         Insert: {
           bolsista?: boolean
           created_at?: string
+          data_contrato?: string | null
           id?: string
           maior_de_idade?: boolean
           nome_aluno: string
@@ -38,6 +40,7 @@ export type Database = {
         Update: {
           bolsista?: boolean
           created_at?: string
+          data_contrato?: string | null
           id?: string
           maior_de_idade?: boolean
           nome_aluno?: string

@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { Plus, Search, Settings, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -37,6 +39,7 @@ const Index = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [turmaFilter, setTurmaFilter] = useState("all");
   const [modalidadeFilter, setModalidadeFilter] = useState("all");
+  const [showInactive, setShowInactive] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [turmaManagerOpen, setTurmaManagerOpen] = useState(false);
   const [editingAlunoId, setEditingAlunoId] = useState<string | null>(null);
@@ -51,7 +54,7 @@ const Index = () => {
 
   useEffect(() => {
     filterAlunos();
-  }, [alunos, searchTerm, turmaFilter, modalidadeFilter]);
+  }, [alunos, searchTerm, turmaFilter, modalidadeFilter, showInactive]);
 
   const fetchAlunos = async () => {
     setLoading(true);
@@ -86,6 +89,11 @@ const Index = () => {
 
   const filterAlunos = () => {
     let filtered = [...alunos];
+
+    // Filtrar por status ativo/inativo
+    if (!showInactive) {
+      filtered = filtered.filter((aluno) => aluno.is_active !== false);
+    }
 
     if (searchTerm) {
       filtered = filtered.filter(
@@ -166,8 +174,7 @@ const Index = () => {
                 Gestão de Alunos
               </h2>
               <p className="text-muted-foreground mt-1">
-                {filteredAlunos.length} aluno{filteredAlunos.length !== 1 ? "s" : ""} encontrado
-                {filteredAlunos.length !== 1 ? "s" : ""}
+                {filteredAlunos.length} aluno{filteredAlunos.length !== 1 ? "s" : ""} {showInactive ? "(incluindo inativos)" : "ativo" + (filteredAlunos.length !== 1 ? "s" : "")}
               </p>
             </div>
             <div className="flex gap-2 w-full md:w-auto">
@@ -186,16 +193,17 @@ const Index = () => {
             </div>
           </div>
 
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Buscar por aluno ou responsável..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
-            </div>
+          <div className="space-y-3">
+            <div className="flex flex-col md:flex-row gap-4">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Buscar por aluno ou responsável..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
             <Select value={modalidadeFilter} onValueChange={setModalidadeFilter}>
               <SelectTrigger className="w-full md:w-48">
                 <Filter className="h-4 w-4 mr-2" />
@@ -225,6 +233,20 @@ const Index = () => {
                   ))}
               </SelectContent>
             </Select>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="showInactive"
+                checked={showInactive}
+                onCheckedChange={(checked) => setShowInactive(checked as boolean)}
+              />
+              <Label
+                htmlFor="showInactive"
+                className="text-sm font-normal cursor-pointer"
+              >
+                Mostrar alunos inativos
+              </Label>
+            </div>
           </div>
         </div>
 

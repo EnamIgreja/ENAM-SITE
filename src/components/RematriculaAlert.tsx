@@ -51,7 +51,7 @@ export default function RematriculaAlert({ onEditAluno }: RematriculaAlertProps)
     const hoje = new Date();
     hoje.setHours(0, 0, 0, 0);
     
-    // Buscar alunos com data_contrato preenchida
+    // Buscar alunos com data_contrato preenchida e ativos
     const { data: alunos, error } = await supabase
       .from("alunos")
       .select(`
@@ -60,7 +60,8 @@ export default function RematriculaAlert({ onEditAluno }: RematriculaAlertProps)
         data_contrato,
         turma:turmas(nome)
       `)
-      .not("data_contrato", "is", null);
+      .not("data_contrato", "is", null)
+      .eq("is_active", true);
 
     if (!error && alunos) {
       // Filtrar alunos cujo contrato venceu (6 meses ou mais desde data_contrato)

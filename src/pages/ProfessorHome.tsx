@@ -111,11 +111,12 @@ const ProfessorHome = () => {
     const mesAtual = new Date().getMonth() + 1;
     const anoAtual = new Date().getFullYear();
 
-    // Buscar alunos das turmas
+    // Buscar alunos das turmas (apenas ativos)
     const { data: alunosData } = await supabase
       .from("alunos")
       .select("id, turma_id, bolsista")
-      .in("turma_id", turmasData.map((t) => t.id));
+      .in("turma_id", turmasData.map((t) => t.id))
+      .eq("is_active", true);
 
     if (!alunosData) return;
 

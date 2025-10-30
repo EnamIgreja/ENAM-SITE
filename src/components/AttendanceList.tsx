@@ -147,6 +147,7 @@ export const AttendanceList = () => {
         .from("alunos")
         .select("*")
         .eq("turma_id", selectedTurma)
+        .eq("is_active", true)
         .order("nome_aluno");
 
       if (error) throw error;

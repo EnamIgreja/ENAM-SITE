@@ -20,6 +20,7 @@ export type Database = {
           created_at: string
           data_contrato: string | null
           id: string
+          is_active: boolean
           maior_de_idade: boolean
           nome_aluno: string
           nome_responsavel: string | null
@@ -31,6 +32,7 @@ export type Database = {
           created_at?: string
           data_contrato?: string | null
           id?: string
+          is_active?: boolean
           maior_de_idade?: boolean
           nome_aluno: string
           nome_responsavel?: string | null
@@ -42,6 +44,7 @@ export type Database = {
           created_at?: string
           data_contrato?: string | null
           id?: string
+          is_active?: boolean
           maior_de_idade?: boolean
           nome_aluno?: string
           nome_responsavel?: string | null

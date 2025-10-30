@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CalendarIcon } from "lucide-react";
@@ -41,6 +42,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
   const [turmaId, setTurmaId] = useState("");
   const [maiorDeIdade, setMaiorDeIdade] = useState(false);
   const [bolsista, setBolsista] = useState(false);
+  const [isActive, setIsActive] = useState(true);
   const [dataContrato, setDataContrato] = useState<Date | undefined>(undefined);
   const [turmas, setTurmas] = useState<Array<{ id: string; nome: string; modalidade: string }>>([]);
   const [loading, setLoading] = useState(false);
@@ -97,6 +99,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
       setTurmaId(data.turma_id);
       setMaiorDeIdade(data.maior_de_idade || false);
       setBolsista(data.bolsista || false);
+      setIsActive(data.is_active !== undefined ? data.is_active : true);
       setDataContrato(data.data_contrato ? new Date(data.data_contrato) : undefined);
       
       // Buscar modalidade da turma
@@ -121,6 +124,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
     setTurmaId("");
     setMaiorDeIdade(false);
     setBolsista(false);
+    setIsActive(true);
     setDataContrato(undefined);
   };
 
@@ -147,6 +151,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
       turma_id: turmaId,
       maior_de_idade: maiorDeIdade,
       bolsista: bolsista,
+      is_active: isActive,
       data_contrato: dataContrato ? dataContrato.toISOString().split('T')[0] : null,
     };
 
@@ -233,6 +238,24 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
               Aluno(a) é bolsista (não paga mensalidade)
             </Label>
           </div>
+
+          {alunoId && (
+            <div className="flex items-center justify-between space-x-2 p-3 rounded-lg border bg-muted/50">
+              <div className="space-y-0.5">
+                <Label htmlFor="isActive" className="text-base cursor-pointer">
+                  Status do Cadastro
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  {isActive ? "Aluno ativo no sistema" : "Aluno inativo (não aparece nas listas)"}
+                </p>
+              </div>
+              <Switch
+                id="isActive"
+                checked={isActive}
+                onCheckedChange={setIsActive}
+              />
+            </div>
+          )}
 
           {!maiorDeIdade && (
             <div className="space-y-2">

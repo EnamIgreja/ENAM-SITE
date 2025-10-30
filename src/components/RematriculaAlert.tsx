@@ -23,6 +23,26 @@ export default function RematriculaAlert({ onEditAluno }: RematriculaAlertProps)
 
   useEffect(() => {
     fetchAlunosParaRematricula();
+
+    // Configurar atualização em tempo real
+    const channel = supabase
+      .channel('rematricula-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'alunos'
+        },
+        () => {
+          fetchAlunosParaRematricula();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   const fetchAlunosParaRematricula = async () => {

@@ -24,6 +24,7 @@ export type Database = {
           maior_de_idade: boolean
           nome_aluno: string
           nome_responsavel: string | null
+          responsavel_id: string | null
           telefone_celular: string | null
           turma_id: string | null
         }
@@ -36,6 +37,7 @@ export type Database = {
           maior_de_idade?: boolean
           nome_aluno: string
           nome_responsavel?: string | null
+          responsavel_id?: string | null
           telefone_celular?: string | null
           turma_id?: string | null
         }
@@ -48,10 +50,18 @@ export type Database = {
           maior_de_idade?: boolean
           nome_aluno?: string
           nome_responsavel?: string | null
+          responsavel_id?: string | null
           telefone_celular?: string | null
           turma_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "alunos_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "responsaveis"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "alunos_turma_id_fkey"
             columns: ["turma_id"]
@@ -313,43 +323,93 @@ export type Database = {
         }
         Relationships: []
       }
+      responsaveis: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          nome_completo: string
+          telefone: string | null
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          nome_completo: string
+          telefone?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          nome_completo?: string
+          telefone?: string | null
+        }
+        Relationships: []
+      }
       transacoes_eventos: {
         Row: {
+          aluno_id: string | null
           created_at: string
           data_transacao: string
           descricao: string
           evento_id: string
           id: string
+          metodo_pagamento: string | null
           observacoes: string | null
+          parcela_referente: string | null
+          responsavel_id: string | null
           tipo_transacao: string
           valor: number
         }
         Insert: {
+          aluno_id?: string | null
           created_at?: string
           data_transacao: string
           descricao: string
           evento_id: string
           id?: string
+          metodo_pagamento?: string | null
           observacoes?: string | null
+          parcela_referente?: string | null
+          responsavel_id?: string | null
           tipo_transacao: string
           valor: number
         }
         Update: {
+          aluno_id?: string | null
           created_at?: string
           data_transacao?: string
           descricao?: string
           evento_id?: string
           id?: string
+          metodo_pagamento?: string | null
           observacoes?: string | null
+          parcela_referente?: string | null
+          responsavel_id?: string | null
           tipo_transacao?: string
           valor?: number
         }
         Relationships: [
           {
+            foreignKeyName: "transacoes_eventos_aluno_id_fkey"
+            columns: ["aluno_id"]
+            isOneToOne: false
+            referencedRelation: "alunos"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "transacoes_eventos_evento_id_fkey"
             columns: ["evento_id"]
             isOneToOne: false
             referencedRelation: "eventos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transacoes_eventos_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "responsaveis"
             referencedColumns: ["id"]
           },
         ]

@@ -4,7 +4,6 @@ import Header from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -29,6 +28,27 @@ interface Transacao {
   tipo_transacao: string;
   valor: number;
   observacoes: string | null;
+  responsavel_id?: string;
+  aluno_id?: string;
+  parcela_referente?: string;
+  metodo_pagamento?: string;
+}
+
+interface Responsavel {
+  id: string;
+  nome_completo: string;
+}
+
+interface Aluno {
+  id: string;
+  nome_aluno: string;
+  turma_id: string | null;
+  responsavel_id: string | null;
+}
+
+interface Turma {
+  id: string;
+  nome: string;
 }
 
 const FinanceiroEventoDetalhes = () => {
@@ -39,18 +59,50 @@ const FinanceiroEventoDetalhes = () => {
   const [evento, setEvento] = useState<Evento | null>(null);
   const [transacoes, setTransacoes] = useState<Transacao[]>([]);
   const [loading, setLoading] = useState(true);
+  
+  // Dados para os selects
+  const [responsaveis, setResponsaveis] = useState<Responsavel[]>([]);
+  const [alunos, setAlunos] = useState<Aluno[]>([]);
+  const [alunosFiltrados, setAlunosFiltrados] = useState<Aluno[]>([]);
+  const [turmaNome, setTurmaNome] = useState("");
 
   // Form states
   const [dataTransacao, setDataTransacao] = useState("");
   const [descricao, setDescricao] = useState("");
-  const [tipoTransacao, setTipoTransacao] = useState("Entrada");
   const [valor, setValor] = useState("");
-  const [observacoes, setObservacoes] = useState("");
+  const [responsavelId, setResponsavelId] = useState("");
+  const [alunoId, setAlunoId] = useState("");
+  const [parcelaReferente, setParcelaReferente] = useState("");
+  const [metodoPagamento, setMetodoPagamento] = useState("");
 
   useEffect(() => {
     fetchEvento();
     fetchTransacoes();
+    fetchResponsaveis();
+    fetchAlunos();
   }, [eventoId]);
+
+  useEffect(() => {
+    if (responsavelId) {
+      const filtered = alunos.filter(a => a.responsavel_id === responsavelId);
+      setAlunosFiltrados(filtered);
+      setAlunoId("");
+      setTurmaNome("");
+    } else {
+      setAlunosFiltrados([]);
+    }
+  }, [responsavelId, alunos]);
+
+  useEffect(() => {
+    if (alunoId) {
+      const aluno = alunos.find(a => a.id === alunoId);
+      if (aluno?.turma_id) {
+        fetchTurmaNome(aluno.turma_id);
+      } else {
+        setTurmaNome("Sem turma");
+      }
+    }
+  }, [alunoId, alunos]);
 
   const fetchEvento = async () => {
     try {
@@ -93,6 +145,49 @@ const FinanceiroEventoDetalhes = () => {
     }
   };
 
+  const fetchResponsaveis = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("responsaveis")
+        .select("id, nome_completo")
+        .order("nome_completo");
+
+      if (error) throw error;
+      setResponsaveis(data || []);
+    } catch (error: any) {
+      console.error("Erro ao carregar responsáveis:", error);
+    }
+  };
+
+  const fetchAlunos = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("alunos")
+        .select("id, nome_aluno, turma_id, responsavel_id")
+        .order("nome_aluno");
+
+      if (error) throw error;
+      setAlunos(data || []);
+    } catch (error: any) {
+      console.error("Erro ao carregar alunos:", error);
+    }
+  };
+
+  const fetchTurmaNome = async (turmaId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from("turmas")
+        .select("nome")
+        .eq("id", turmaId)
+        .single();
+
+      if (error) throw error;
+      setTurmaNome(data?.nome || "");
+    } catch (error: any) {
+      setTurmaNome("");
+    }
+  };
+
   const calcularSaldo = () => {
     return transacoes.reduce((acc, t) => {
       return t.tipo_transacao === "Entrada" ? acc + Number(t.valor) : acc - Number(t.valor);
@@ -114,10 +209,10 @@ const FinanceiroEventoDetalhes = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!dataTransacao || !descricao || !valor) {
+    if (!dataTransacao || !descricao || !valor || !responsavelId || !alunoId || !parcelaReferente || !metodoPagamento) {
       toast({
         title: "Campos obrigatórios",
-        description: "Preencha data, descrição e valor",
+        description: "Preencha todos os campos obrigatórios marcados com *",
         variant: "destructive",
       });
       return;
@@ -128,26 +223,32 @@ const FinanceiroEventoDetalhes = () => {
         evento_id: eventoId,
         data_transacao: dataTransacao,
         descricao,
-        tipo_transacao: tipoTransacao,
+        tipo_transacao: "Entrada",
         valor: parseFloat(valor),
-        observacoes: observacoes || null,
+        responsavel_id: responsavelId,
+        aluno_id: alunoId,
+        parcela_referente: parcelaReferente,
+        metodo_pagamento: metodoPagamento,
       });
 
       if (error) throw error;
 
       toast({
-        title: "Transação registrada",
-        description: "Transação adicionada com sucesso",
+        title: "Entrada registrada",
+        description: "Entrada adicionada com sucesso",
       });
 
       setDataTransacao("");
       setDescricao("");
       setValor("");
-      setObservacoes("");
+      setResponsavelId("");
+      setAlunoId("");
+      setParcelaReferente("");
+      setMetodoPagamento("");
       fetchTransacoes();
     } catch (error: any) {
       toast({
-        title: "Erro ao registrar transação",
+        title: "Erro ao registrar entrada",
         description: error.message,
         variant: "destructive",
       });
@@ -241,17 +342,65 @@ const FinanceiroEventoDetalhes = () => {
               </Card>
             </div>
 
-            {/* Formulário de Nova Transação */}
+            {/* Formulário de Nova Entrada */}
             <Card className="mb-8">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Plus className="h-5 w-5" />
-                  Lançar Nova Transação
+                  Lançar Nova Entrada (Recebimento)
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="responsavel">Responsável Pagador *</Label>
+                      <Select value={responsavelId} onValueChange={setResponsavelId}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione o responsável" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {responsaveis.map((resp) => (
+                            <SelectItem key={resp.id} value={resp.id}>
+                              {resp.nome_completo}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="aluno">Aluno(a) *</Label>
+                      <Select 
+                        value={alunoId} 
+                        onValueChange={setAlunoId}
+                        disabled={!responsavelId}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder={responsavelId ? "Selecione o aluno" : "Selecione primeiro o responsável"} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {alunosFiltrados.map((aluno) => (
+                            <SelectItem key={aluno.id} value={aluno.id}>
+                              {aluno.nome_aluno}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
                   <div className="grid gap-4 md:grid-cols-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="turma">Turma</Label>
+                      <Input
+                        id="turma"
+                        value={turmaNome}
+                        readOnly
+                        disabled
+                        placeholder="Selecione um aluno"
+                        className="bg-muted"
+                      />
+                    </div>
                     <div className="space-y-2">
                       <Label htmlFor="data">Data *</Label>
                       <Input
@@ -260,18 +409,6 @@ const FinanceiroEventoDetalhes = () => {
                         value={dataTransacao}
                         onChange={(e) => setDataTransacao(e.target.value)}
                       />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="tipo">Tipo *</Label>
-                      <Select value={tipoTransacao} onValueChange={setTipoTransacao}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Entrada">Entrada</SelectItem>
-                          <SelectItem value="Saída">Saída</SelectItem>
-                        </SelectContent>
-                      </Select>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="valor">Valor (R$) *</Label>
@@ -286,28 +423,48 @@ const FinanceiroEventoDetalhes = () => {
                       />
                     </div>
                   </div>
+
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="parcela">Parcela Referente *</Label>
+                      <Input
+                        id="parcela"
+                        value={parcelaReferente}
+                        onChange={(e) => setParcelaReferente(e.target.value)}
+                        placeholder="Ex: Mensalidade 01/2025"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="metodo">Método de Pagamento *</Label>
+                      <Select value={metodoPagamento} onValueChange={setMetodoPagamento}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione o método" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Pix">Pix</SelectItem>
+                          <SelectItem value="Dinheiro">Dinheiro</SelectItem>
+                          <SelectItem value="Cartão de Crédito">Cartão de Crédito</SelectItem>
+                          <SelectItem value="Cartão de Débito">Cartão de Débito</SelectItem>
+                          <SelectItem value="Transferência">Transferência</SelectItem>
+                          <SelectItem value="Boleto">Boleto</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
                   <div className="space-y-2">
-                    <Label htmlFor="descricao">Descrição *</Label>
+                    <Label htmlFor="descricao">Descrição (Finalidade da Entrada) *</Label>
                     <Input
                       id="descricao"
                       value={descricao}
                       onChange={(e) => setDescricao(e.target.value)}
-                      placeholder="Ex: Venda de ingressos"
+                      placeholder="Ex: Mensalidade, Taxa de Material, Uniforme"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="observacoes">Observações</Label>
-                    <Textarea
-                      id="observacoes"
-                      value={observacoes}
-                      onChange={(e) => setObservacoes(e.target.value)}
-                      placeholder="Observações adicionais (opcional)"
-                      rows={3}
-                    />
-                  </div>
+
                   <Button type="submit" className="w-full md:w-auto">
                     <Plus className="mr-2 h-4 w-4" />
-                    Registrar Transação
+                    Registrar Entrada
                   </Button>
                 </form>
               </CardContent>

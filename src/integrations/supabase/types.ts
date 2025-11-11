@@ -111,6 +111,33 @@ export type Database = {
           },
         ]
       }
+      eventos: {
+        Row: {
+          created_at: string
+          data_evento: string
+          id: string
+          nome_evento: string
+          status_evento: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          data_evento: string
+          id?: string
+          nome_evento: string
+          status_evento?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          data_evento?: string
+          id?: string
+          nome_evento?: string
+          status_evento?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       livro_caixa: {
         Row: {
           aluno_id: string
@@ -285,6 +312,47 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
+      }
+      transacoes_eventos: {
+        Row: {
+          created_at: string
+          data_transacao: string
+          descricao: string
+          evento_id: string
+          id: string
+          observacoes: string | null
+          tipo_transacao: string
+          valor: number
+        }
+        Insert: {
+          created_at?: string
+          data_transacao: string
+          descricao: string
+          evento_id: string
+          id?: string
+          observacoes?: string | null
+          tipo_transacao: string
+          valor: number
+        }
+        Update: {
+          created_at?: string
+          data_transacao?: string
+          descricao?: string
+          evento_id?: string
+          id?: string
+          observacoes?: string | null
+          tipo_transacao?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transacoes_eventos_evento_id_fkey"
+            columns: ["evento_id"]
+            isOneToOne: false
+            referencedRelation: "eventos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       turmas: {
         Row: {

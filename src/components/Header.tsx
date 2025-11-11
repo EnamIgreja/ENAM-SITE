@@ -57,6 +57,17 @@ const Header = () => {
                 >
                   Livro Caixa
                 </Link>
+                <Link
+                  to="/financeiro/eventos"
+                  className={cn(
+                    "px-4 py-2 rounded-lg font-medium transition-colors",
+                    location.pathname.startsWith("/financeiro/eventos")
+                      ? "bg-secondary text-secondary-foreground shadow-md"
+                      : "text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                  )}
+                >
+                  Eventos
+                </Link>
               </>
             )}
             {isProfessor && (

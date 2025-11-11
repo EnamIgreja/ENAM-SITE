@@ -1,0 +1,392 @@
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import Header from "@/components/Header";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { ArrowLeft, Plus, TrendingUp, TrendingDown, DollarSign } from "lucide-react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { useAuth } from "@/hooks/useAuth";
+
+interface Evento {
+  id: string;
+  nome_evento: string;
+  data_evento: string;
+  status_evento: string;
+}
+
+interface Transacao {
+  id: string;
+  data_transacao: string;
+  descricao: string;
+  tipo_transacao: string;
+  valor: number;
+  observacoes: string | null;
+}
+
+const FinanceiroEventoDetalhes = () => {
+  useAuth(true, true);
+  const { eventoId } = useParams<{ eventoId: string }>();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [evento, setEvento] = useState<Evento | null>(null);
+  const [transacoes, setTransacoes] = useState<Transacao[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Form states
+  const [dataTransacao, setDataTransacao] = useState("");
+  const [descricao, setDescricao] = useState("");
+  const [tipoTransacao, setTipoTransacao] = useState("Entrada");
+  const [valor, setValor] = useState("");
+  const [observacoes, setObservacoes] = useState("");
+
+  useEffect(() => {
+    fetchEvento();
+    fetchTransacoes();
+  }, [eventoId]);
+
+  const fetchEvento = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("eventos")
+        .select("*")
+        .eq("id", eventoId)
+        .single();
+
+      if (error) throw error;
+      setEvento(data);
+    } catch (error: any) {
+      toast({
+        title: "Erro ao carregar evento",
+        description: error.message,
+        variant: "destructive",
+      });
+      navigate("/financeiro/eventos");
+    }
+  };
+
+  const fetchTransacoes = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("transacoes_eventos")
+        .select("*")
+        .eq("evento_id", eventoId)
+        .order("data_transacao", { ascending: false });
+
+      if (error) throw error;
+      setTransacoes(data || []);
+    } catch (error: any) {
+      toast({
+        title: "Erro ao carregar transações",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const calcularSaldo = () => {
+    return transacoes.reduce((acc, t) => {
+      return t.tipo_transacao === "Entrada" ? acc + Number(t.valor) : acc - Number(t.valor);
+    }, 0);
+  };
+
+  const calcularTotalEntradas = () => {
+    return transacoes
+      .filter((t) => t.tipo_transacao === "Entrada")
+      .reduce((acc, t) => acc + Number(t.valor), 0);
+  };
+
+  const calcularTotalSaidas = () => {
+    return transacoes
+      .filter((t) => t.tipo_transacao === "Saída")
+      .reduce((acc, t) => acc + Number(t.valor), 0);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!dataTransacao || !descricao || !valor) {
+      toast({
+        title: "Campos obrigatórios",
+        description: "Preencha data, descrição e valor",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const { error } = await supabase.from("transacoes_eventos").insert({
+        evento_id: eventoId,
+        data_transacao: dataTransacao,
+        descricao,
+        tipo_transacao: tipoTransacao,
+        valor: parseFloat(valor),
+        observacoes: observacoes || null,
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Transação registrada",
+        description: "Transação adicionada com sucesso",
+      });
+
+      setDataTransacao("");
+      setDescricao("");
+      setValor("");
+      setObservacoes("");
+      fetchTransacoes();
+    } catch (error: any) {
+      toast({
+        title: "Erro ao registrar transação",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <main className="container mx-auto p-6">
+          <p className="text-muted-foreground">Carregando...</p>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      <main className="container mx-auto p-6">
+        <Button variant="ghost" onClick={() => navigate("/financeiro/eventos")} className="mb-4">
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Voltar para Eventos
+        </Button>
+
+        {evento && (
+          <>
+            <div className="mb-6">
+              <h1 className="text-3xl font-bold text-foreground mb-2">{evento.nome_evento}</h1>
+              <p className="text-muted-foreground">
+                {format(new Date(evento.data_evento + "T00:00:00"), "dd 'de' MMMM 'de' yyyy", {
+                  locale: ptBR,
+                })}{" "}
+                - {evento.status_evento}
+              </p>
+            </div>
+
+            {/* Cards de Resumo */}
+            <div className="grid gap-4 md:grid-cols-3 mb-8">
+              <Card className="border-l-4 border-l-primary">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    Saldo Total
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center gap-2">
+                    <DollarSign className="h-5 w-5 text-primary" />
+                    <p
+                      className={`text-2xl font-bold ${
+                        calcularSaldo() >= 0 ? "text-green-600" : "text-destructive"
+                      }`}
+                    >
+                      R$ {calcularSaldo().toFixed(2)}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-l-4 border-l-green-500">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    Total de Entradas
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center gap-2">
+                    <TrendingUp className="h-5 w-5 text-green-600" />
+                    <p className="text-2xl font-bold text-green-600">
+                      R$ {calcularTotalEntradas().toFixed(2)}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-l-4 border-l-destructive">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    Total de Saídas
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center gap-2">
+                    <TrendingDown className="h-5 w-5 text-destructive" />
+                    <p className="text-2xl font-bold text-destructive">
+                      R$ {calcularTotalSaidas().toFixed(2)}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Formulário de Nova Transação */}
+            <Card className="mb-8">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Plus className="h-5 w-5" />
+                  Lançar Nova Transação
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="grid gap-4 md:grid-cols-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="data">Data *</Label>
+                      <Input
+                        id="data"
+                        type="date"
+                        value={dataTransacao}
+                        onChange={(e) => setDataTransacao(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="tipo">Tipo *</Label>
+                      <Select value={tipoTransacao} onValueChange={setTipoTransacao}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Entrada">Entrada</SelectItem>
+                          <SelectItem value="Saída">Saída</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="valor">Valor (R$) *</Label>
+                      <Input
+                        id="valor"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={valor}
+                        onChange={(e) => setValor(e.target.value)}
+                        placeholder="0.00"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="descricao">Descrição *</Label>
+                    <Input
+                      id="descricao"
+                      value={descricao}
+                      onChange={(e) => setDescricao(e.target.value)}
+                      placeholder="Ex: Venda de ingressos"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="observacoes">Observações</Label>
+                    <Textarea
+                      id="observacoes"
+                      value={observacoes}
+                      onChange={(e) => setObservacoes(e.target.value)}
+                      placeholder="Observações adicionais (opcional)"
+                      rows={3}
+                    />
+                  </div>
+                  <Button type="submit" className="w-full md:w-auto">
+                    <Plus className="mr-2 h-4 w-4" />
+                    Registrar Transação
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+
+            {/* Extrato de Transações */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Extrato de Transações</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {transacoes.length === 0 ? (
+                  <p className="text-muted-foreground text-center py-8">
+                    Nenhuma transação registrada para este evento
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Data</TableHead>
+                          <TableHead>Descrição</TableHead>
+                          <TableHead>Tipo</TableHead>
+                          <TableHead className="text-right">Valor</TableHead>
+                          <TableHead>Observações</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {transacoes.map((transacao) => (
+                          <TableRow key={transacao.id}>
+                            <TableCell>
+                              {format(
+                                new Date(transacao.data_transacao + "T00:00:00"),
+                                "dd/MM/yyyy"
+                              )}
+                            </TableCell>
+                            <TableCell>{transacao.descricao}</TableCell>
+                            <TableCell>
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium ${
+                                  transacao.tipo_transacao === "Entrada"
+                                    ? "bg-green-100 text-green-700"
+                                    : "bg-red-100 text-red-700"
+                                }`}
+                              >
+                                {transacao.tipo_transacao === "Entrada" ? (
+                                  <TrendingUp className="h-3 w-3" />
+                                ) : (
+                                  <TrendingDown className="h-3 w-3" />
+                                )}
+                                {transacao.tipo_transacao}
+                              </span>
+                            </TableCell>
+                            <TableCell
+                              className={`text-right font-medium ${
+                                transacao.tipo_transacao === "Entrada"
+                                  ? "text-green-600"
+                                  : "text-destructive"
+                              }`}
+                            >
+                              {transacao.tipo_transacao === "Entrada" ? "+" : "-"} R${" "}
+                              {Number(transacao.valor).toFixed(2)}
+                            </TableCell>
+                            <TableCell className="text-sm text-muted-foreground">
+                              {transacao.observacoes || "-"}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </>
+        )}
+      </main>
+    </div>
+  );
+};
+
+export default FinanceiroEventoDetalhes;

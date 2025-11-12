@@ -48,6 +48,9 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
   const [responsaveis, setResponsaveis] = useState<Array<{ id: string; nome_completo: string }>>([]);
   const [responsavelId, setResponsavelId] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showQuickRegister, setShowQuickRegister] = useState(false);
+  const [quickNome, setQuickNome] = useState("");
+  const [quickCelular, setQuickCelular] = useState("");
 
   useEffect(() => {
     if (open) {
@@ -145,6 +148,50 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
     setBolsista(false);
     setIsActive(true);
     setDataContrato(undefined);
+    setShowQuickRegister(false);
+    setQuickNome("");
+    setQuickCelular("");
+  };
+
+  const handleSaveQuickResponsavel = async () => {
+    if (!quickNome.trim()) {
+      toast.error("Nome do responsável é obrigatório");
+      return;
+    }
+
+    if (!quickCelular.trim()) {
+      toast.error("Celular do responsável é obrigatório");
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from("responsaveis")
+        .insert({
+          nome_completo: quickNome,
+          telefone: quickCelular,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      toast.success("Responsável cadastrado com sucesso!");
+      
+      // Atualizar lista de responsáveis
+      await fetchResponsaveis();
+      
+      // Selecionar o novo responsável
+      setResponsavelId(data.id);
+      
+      // Limpar e fechar formulário rápido
+      setQuickNome("");
+      setQuickCelular("");
+      setShowQuickRegister(false);
+    } catch (error) {
+      console.error(error);
+      toast.error("Erro ao cadastrar responsável");
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -277,26 +324,80 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
             </div>
           )}
 
-          {!maiorDeIdade && (
-            <div className="space-y-2">
-              <Label htmlFor="responsavel">Responsável *</Label>
-              <Select value={responsavelId} onValueChange={setResponsavelId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione o responsável" />
-                </SelectTrigger>
-                <SelectContent>
-                  {responsaveis.map((resp) => (
-                    <SelectItem key={resp.id} value={resp.id}>
-                      {resp.nome_completo}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-muted-foreground">
-                Se o responsável não estiver cadastrado, você pode cadastrá-lo antes em Cadastros → Responsáveis
-              </p>
-            </div>
-          )}
+          <div className="space-y-2">
+            <Label htmlFor="responsavel">
+              Responsável{!maiorDeIdade && " *"}
+            </Label>
+            <Select value={responsavelId} onValueChange={setResponsavelId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione o responsável" />
+              </SelectTrigger>
+              <SelectContent>
+                {responsaveis.map((resp) => (
+                  <SelectItem key={resp.id} value={resp.id}>
+                    {resp.nome_completo}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            
+            {!showQuickRegister ? (
+              <Button
+                type="button"
+                variant="link"
+                className="px-0 h-auto text-xs"
+                onClick={() => setShowQuickRegister(true)}
+              >
+                + Cadastrar Novo Responsável Rápido
+              </Button>
+            ) : (
+              <div className="p-3 border rounded-lg bg-muted/50 space-y-3 mt-2">
+                <p className="text-xs font-medium">Cadastro Rápido de Responsável</p>
+                <div className="space-y-2">
+                  <Label htmlFor="quickNome" className="text-xs">Nome Completo *</Label>
+                  <Input
+                    id="quickNome"
+                    value={quickNome}
+                    onChange={(e) => setQuickNome(e.target.value)}
+                    placeholder="Digite o nome completo"
+                    className="h-8 text-sm"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="quickCelular" className="text-xs">Celular *</Label>
+                  <Input
+                    id="quickCelular"
+                    value={quickCelular}
+                    onChange={(e) => setQuickCelular(e.target.value)}
+                    placeholder="(00) 00000-0000"
+                    className="h-8 text-sm"
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleSaveQuickResponsavel}
+                    className="flex-1"
+                  >
+                    Salvar e Selecionar
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setShowQuickRegister(false);
+                      setQuickNome("");
+                      setQuickCelular("");
+                    }}
+                  >
+                    Cancelar
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
 
           <div className="space-y-2">
             <Label htmlFor="telefoneCelular">

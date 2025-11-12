@@ -6,9 +6,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Calendar, DollarSign, Plus } from "lucide-react";
+import { Calendar, DollarSign, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useAuth } from "@/hooks/useAuth";
@@ -30,6 +40,8 @@ const FinanceiroEventos = () => {
   const [nomeEvento, setNomeEvento] = useState("");
   const [dataEvento, setDataEvento] = useState("");
   const [statusEvento, setStatusEvento] = useState("Em Andamento");
+  const [eventoParaDeletar, setEventoParaDeletar] = useState<Evento | null>(null);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   useEffect(() => {
     fetchEventos();
@@ -111,6 +123,44 @@ const FinanceiroEventos = () => {
     }
   };
 
+  const handleDeleteEvento = async () => {
+    if (!eventoParaDeletar) return;
+
+    try {
+      // Deletar todas as transações do evento
+      const { error: transacoesError } = await supabase
+        .from("transacoes_eventos")
+        .delete()
+        .eq("evento_id", eventoParaDeletar.id);
+
+      if (transacoesError) throw transacoesError;
+
+      // Deletar o evento
+      const { error: eventoError } = await supabase
+        .from("eventos")
+        .delete()
+        .eq("id", eventoParaDeletar.id);
+
+      if (eventoError) throw eventoError;
+
+      toast({
+        title: "Evento deletado",
+        description: "Evento e todas as transações foram removidos com sucesso",
+      });
+
+      fetchEventos();
+    } catch (error: any) {
+      toast({
+        title: "Erro ao deletar evento",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setShowDeleteDialog(false);
+      setEventoParaDeletar(null);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -180,26 +230,39 @@ const FinanceiroEventos = () => {
             <p className="text-muted-foreground">Nenhum evento cadastrado</p>
           ) : (
             eventos.map((evento) => (
-              <Card
-                key={evento.id}
-                className="cursor-pointer hover:shadow-lg transition-shadow"
-                onClick={() => navigate(`/financeiro/eventos/${evento.id}`)}
-              >
+              <Card key={evento.id} className="hover:shadow-lg transition-shadow">
                 <CardHeader>
                   <CardTitle className="flex items-center justify-between">
                     <span className="text-lg">{evento.nome_evento}</span>
-                    <span
-                      className={`text-sm px-2 py-1 rounded ${
-                        evento.status_evento === "Finalizado"
-                          ? "bg-muted text-muted-foreground"
-                          : "bg-primary/20 text-primary"
-                      }`}
-                    >
-                      {evento.status_evento}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`text-sm px-2 py-1 rounded ${
+                          evento.status_evento === "Finalizado"
+                            ? "bg-muted text-muted-foreground"
+                            : "bg-primary/20 text-primary"
+                        }`}
+                      >
+                        {evento.status_evento}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEventoParaDeletar(evento);
+                          setShowDeleteDialog(true);
+                        }}
+                        className="hover:bg-destructive/10 hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-3">
+                <CardContent
+                  className="space-y-3 cursor-pointer"
+                  onClick={() => navigate(`/financeiro/eventos/${evento.id}`)}
+                >
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Calendar className="h-4 w-4" />
                     {format(new Date(evento.data_evento + "T00:00:00"), "dd 'de' MMMM 'de' yyyy", {
@@ -224,6 +287,30 @@ const FinanceiroEventos = () => {
             ))
           )}
         </div>
+
+        {/* Dialog de Confirmação de Exclusão */}
+        <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Tem certeza que deseja apagar este evento?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Você está prestes a apagar o evento{" "}
+                <strong className="text-foreground">{eventoParaDeletar?.nome_evento}</strong> e todas
+                as suas transações financeiras associadas. Esta ação é irreversível e não poderá ser
+                desfeita.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleDeleteEvento}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                Apagar Evento
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </main>
     </div>
   );

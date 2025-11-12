@@ -66,7 +66,7 @@ const FinanceiroEventoDetalhes = () => {
   const [alunosFiltrados, setAlunosFiltrados] = useState<Aluno[]>([]);
   const [turmaNome, setTurmaNome] = useState("");
 
-  // Form states
+  // Form states - Entradas
   const [dataTransacao, setDataTransacao] = useState("");
   const [descricao, setDescricao] = useState("");
   const [valor, setValor] = useState("");
@@ -74,6 +74,12 @@ const FinanceiroEventoDetalhes = () => {
   const [alunoId, setAlunoId] = useState("");
   const [parcelaReferente, setParcelaReferente] = useState("");
   const [metodoPagamento, setMetodoPagamento] = useState("");
+
+  // Form states - Saídas
+  const [dataSaida, setDataSaida] = useState("");
+  const [descricaoSaida, setDescricaoSaida] = useState("");
+  const [valorSaida, setValorSaida] = useState("");
+  const [metodoPagamentoSaida, setMetodoPagamentoSaida] = useState("");
 
   useEffect(() => {
     fetchEvento();
@@ -255,6 +261,49 @@ const FinanceiroEventoDetalhes = () => {
     }
   };
 
+  const handleSubmitSaida = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!dataSaida || !descricaoSaida || !valorSaida || !metodoPagamentoSaida) {
+      toast({
+        title: "Campos obrigatórios",
+        description: "Preencha todos os campos obrigatórios marcados com *",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const { error } = await supabase.from("transacoes_eventos").insert({
+        evento_id: eventoId,
+        data_transacao: dataSaida,
+        descricao: descricaoSaida,
+        tipo_transacao: "Saída",
+        valor: parseFloat(valorSaida),
+        metodo_pagamento: metodoPagamentoSaida,
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Saída registrada",
+        description: "Despesa adicionada com sucesso",
+      });
+
+      setDataSaida("");
+      setDescricaoSaida("");
+      setValorSaida("");
+      setMetodoPagamentoSaida("");
+      fetchTransacoes();
+    } catch (error: any) {
+      toast({
+        title: "Erro ao registrar saída",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background">
@@ -342,15 +391,17 @@ const FinanceiroEventoDetalhes = () => {
               </Card>
             </div>
 
-            {/* Formulário de Nova Entrada */}
-            <Card className="mb-8">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Plus className="h-5 w-5" />
-                  Lançar Nova Entrada (Recebimento)
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
+            {/* Formulários de Transações */}
+            <div className="grid gap-8 md:grid-cols-2 mb-8">
+              {/* Formulário de Nova Entrada */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Plus className="h-5 w-5" />
+                    Lançar Nova Entrada (Recebimento)
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="space-y-2">
@@ -462,13 +513,81 @@ const FinanceiroEventoDetalhes = () => {
                     />
                   </div>
 
-                  <Button type="submit" className="w-full md:w-auto">
+                  <Button type="submit" className="w-full">
                     <Plus className="mr-2 h-4 w-4" />
                     Registrar Entrada
                   </Button>
                 </form>
               </CardContent>
             </Card>
+
+            {/* Formulário de Nova Saída */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <TrendingDown className="h-5 w-5" />
+                  Lançar Nova Saída (Despesa)
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleSubmitSaida} className="space-y-4">
+                  <div className="grid gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="dataSaida">Data *</Label>
+                      <Input
+                        id="dataSaida"
+                        type="date"
+                        value={dataSaida}
+                        onChange={(e) => setDataSaida(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="valorSaida">Valor (R$) *</Label>
+                      <Input
+                        id="valorSaida"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={valorSaida}
+                        onChange={(e) => setValorSaida(e.target.value)}
+                        placeholder="0.00"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="metodoSaida">Método de Pagamento *</Label>
+                      <Select value={metodoPagamentoSaida} onValueChange={setMetodoPagamentoSaida}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione o método" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Pix">Pix</SelectItem>
+                          <SelectItem value="Dinheiro">Dinheiro</SelectItem>
+                          <SelectItem value="Cartão de Crédito">Cartão de Crédito</SelectItem>
+                          <SelectItem value="Cartão de Débito">Cartão de Débito</SelectItem>
+                          <SelectItem value="Transferência">Transferência</SelectItem>
+                          <SelectItem value="Boleto">Boleto</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="descricaoSaida">Descrição (Finalidade da Despesa) *</Label>
+                      <Input
+                        id="descricaoSaida"
+                        value={descricaoSaida}
+                        onChange={(e) => setDescricaoSaida(e.target.value)}
+                        placeholder="Ex: Aluguel do Estúdio, Compra de Material"
+                      />
+                    </div>
+                  </div>
+
+                  <Button type="submit" className="w-full" variant="destructive">
+                    <TrendingDown className="mr-2 h-4 w-4" />
+                    Registrar Saída
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          </div>
 
             {/* Extrato de Transações */}
             <Card>

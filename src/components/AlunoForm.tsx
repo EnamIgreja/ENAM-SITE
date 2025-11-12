@@ -45,11 +45,14 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
   const [isActive, setIsActive] = useState(true);
   const [dataContrato, setDataContrato] = useState<Date | undefined>(undefined);
   const [turmas, setTurmas] = useState<Array<{ id: string; nome: string; modalidade: string }>>([]);
+  const [responsaveis, setResponsaveis] = useState<Array<{ id: string; nome_completo: string }>>([]);
+  const [responsavelId, setResponsavelId] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (open) {
       fetchTurmas();
+      fetchResponsaveis();
       if (alunoId) {
         fetchAluno();
       } else {
@@ -57,6 +60,20 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
       }
     }
   }, [open, alunoId]);
+
+  const fetchResponsaveis = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("responsaveis")
+        .select("id, nome_completo")
+        .order("nome_completo");
+
+      if (error) throw error;
+      setResponsaveis(data || []);
+    } catch (error) {
+      toast.error("Erro ao carregar responsáveis");
+    }
+  };
 
   const fetchTurmas = async (modalidadeFiltro?: string) => {
     let query = supabase
@@ -95,6 +112,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
     if (data) {
       setNomeAluno(data.nome_aluno);
       setNomeResponsavel(data.nome_responsavel || "");
+      setResponsavelId(data.responsavel_id || "");
       setTelefoneCelular(data.telefone_celular || "");
       setTurmaId(data.turma_id);
       setMaiorDeIdade(data.maior_de_idade || false);
@@ -119,6 +137,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
   const resetForm = () => {
     setNomeAluno("");
     setNomeResponsavel("");
+    setResponsavelId("");
     setTelefoneCelular("");
     setModalidade("");
     setTurmaId("");
@@ -138,8 +157,8 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
       return;
     }
 
-    if (!maiorDeIdade && !nomeResponsavel) {
-      toast.error("Para menores de idade, o nome do responsável é obrigatório");
+    if (!maiorDeIdade && !responsavelId) {
+      toast.error("Para menores de idade, é obrigatório selecionar um responsável");
       setLoading(false);
       return;
     }
@@ -147,6 +166,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
     const alunoData = {
       nome_aluno: nomeAluno,
       nome_responsavel: maiorDeIdade ? null : nomeResponsavel,
+      responsavel_id: maiorDeIdade ? null : responsavelId,
       telefone_celular: telefoneCelular,
       turma_id: turmaId,
       maior_de_idade: maiorDeIdade,
@@ -259,14 +279,22 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
 
           {!maiorDeIdade && (
             <div className="space-y-2">
-              <Label htmlFor="nomeResponsavel">Nome Completo do Responsável</Label>
-              <Input
-                id="nomeResponsavel"
-                value={nomeResponsavel}
-                onChange={(e) => setNomeResponsavel(e.target.value)}
-                placeholder="Digite o nome do responsável"
-                required
-              />
+              <Label htmlFor="responsavel">Responsável *</Label>
+              <Select value={responsavelId} onValueChange={setResponsavelId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione o responsável" />
+                </SelectTrigger>
+                <SelectContent>
+                  {responsaveis.map((resp) => (
+                    <SelectItem key={resp.id} value={resp.id}>
+                      {resp.nome_completo}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Se o responsável não estiver cadastrado, você pode cadastrá-lo antes em Cadastros → Responsáveis
+              </p>
             </div>
           )}
 

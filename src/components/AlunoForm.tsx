@@ -198,7 +198,7 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
     e.preventDefault();
     setLoading(true);
 
-    if (!nomeAluno || !turmaId || !telefoneCelular || !modalidade) {
+    if (!nomeAluno || !turmaId || !modalidade) {
       toast.error("Preencha todos os campos obrigatórios");
       setLoading(false);
       return;
@@ -210,11 +210,17 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
       return;
     }
 
+    if (maiorDeIdade && !telefoneCelular) {
+      toast.error("Para alunos maiores de idade, é obrigatório informar o telefone");
+      setLoading(false);
+      return;
+    }
+
     const alunoData = {
       nome_aluno: nomeAluno,
       nome_responsavel: maiorDeIdade ? null : nomeResponsavel,
       responsavel_id: maiorDeIdade ? null : responsavelId,
-      telefone_celular: telefoneCelular,
+      telefone_celular: maiorDeIdade ? telefoneCelular : null,
       turma_id: turmaId,
       maior_de_idade: maiorDeIdade,
       bolsista: bolsista,
@@ -399,18 +405,18 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
             )}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="telefoneCelular">
-              {maiorDeIdade ? "Celular do Aluno" : "Celular do Responsável"}
-            </Label>
-            <Input
-              id="telefoneCelular"
-              value={telefoneCelular}
-              onChange={(e) => setTelefoneCelular(e.target.value)}
-              placeholder="(00) 00000-0000"
-              required
-            />
-          </div>
+          {maiorDeIdade && (
+            <div className="space-y-2">
+              <Label htmlFor="telefoneCelular">Celular do Aluno *</Label>
+              <Input
+                id="telefoneCelular"
+                value={telefoneCelular}
+                onChange={(e) => setTelefoneCelular(e.target.value)}
+                placeholder="(00) 00000-0000"
+                required
+              />
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="modalidade">Modalidade</Label>

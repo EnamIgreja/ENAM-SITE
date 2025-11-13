@@ -36,6 +36,17 @@ const Header = () => {
                   Alunos
                 </Link>
                 <Link
+                  to="/responsaveis"
+                  className={cn(
+                    "px-4 py-2 rounded-lg font-medium transition-colors",
+                    location.pathname === "/responsaveis"
+                      ? "bg-secondary text-secondary-foreground shadow-md"
+                      : "text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                  )}
+                >
+                  Responsáveis
+                </Link>
+                <Link
                   to="/pagamentos"
                   className={cn(
                     "px-4 py-2 rounded-lg font-medium transition-colors",

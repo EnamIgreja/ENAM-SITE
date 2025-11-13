@@ -11,6 +11,7 @@ import ProfessorPresenca from "./pages/ProfessorPresenca";
 import ProfessorHome from "./pages/ProfessorHome";
 import FinanceiroEventos from "./pages/FinanceiroEventos";
 import FinanceiroEventoDetalhes from "./pages/FinanceiroEventoDetalhes";
+import Responsaveis from "./pages/Responsaveis";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -26,6 +27,7 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/pagamentos" element={<Pagamentos />} />
           <Route path="/livro-caixa" element={<LivroCaixa />} />
+          <Route path="/responsaveis" element={<Responsaveis />} />
           <Route path="/financeiro/eventos" element={<FinanceiroEventos />} />
           <Route path="/financeiro/eventos/:eventoId" element={<FinanceiroEventoDetalhes />} />
           <Route path="/professor/home" element={<ProfessorHome />} />

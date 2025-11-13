@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Combobox } from "@/components/ui/combobox";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Check, X, Phone, ChevronLeft, ChevronRight } from "lucide-react";
@@ -332,18 +333,17 @@ export const AttendanceList = () => {
           <CardTitle>Selecionar Turma</CardTitle>
         </CardHeader>
         <CardContent>
-          <Select value={selectedTurma} onValueChange={setSelectedTurma}>
-            <SelectTrigger>
-              <SelectValue placeholder="Selecione uma turma" />
-            </SelectTrigger>
-            <SelectContent>
-              {turmas.map((turma) => (
-                <SelectItem key={turma.id} value={turma.id}>
-                  [{turma.modalidade}] {turma.nome}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Combobox
+            value={selectedTurma}
+            onValueChange={setSelectedTurma}
+            options={turmas.map(t => ({
+              value: t.id,
+              label: `[${t.modalidade}] ${t.nome}`
+            }))}
+            placeholder="Busque e selecione uma turma..."
+            searchPlaceholder="Buscar turma..."
+            emptyText="Nenhuma turma encontrada."
+          />
         </CardContent>
       </Card>
 

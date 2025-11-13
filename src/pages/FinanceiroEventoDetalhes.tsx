@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Combobox } from "@/components/ui/combobox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -39,6 +40,13 @@ interface Responsavel {
   nome_completo: string;
 }
 
+interface Pagador {
+  id: string;
+  nome: string;
+  tipo: 'responsavel' | 'aluno';
+  telefone: string | null;
+}
+
 interface Aluno {
   id: string;
   nome_aluno: string;
@@ -62,9 +70,11 @@ const FinanceiroEventoDetalhes = () => {
   
   // Dados para os selects
   const [responsaveis, setResponsaveis] = useState<Responsavel[]>([]);
+  const [pagadores, setPagadores] = useState<Pagador[]>([]);
   const [alunos, setAlunos] = useState<Aluno[]>([]);
   const [alunosFiltrados, setAlunosFiltrados] = useState<Aluno[]>([]);
   const [turmaNome, setTurmaNome] = useState("");
+  const [selectedPagador, setSelectedPagador] = useState<Pagador | null>(null);
 
   // Form states - Entradas
   const [dataTransacao, setDataTransacao] = useState("");
@@ -85,19 +95,35 @@ const FinanceiroEventoDetalhes = () => {
     fetchEvento();
     fetchTransacoes();
     fetchResponsaveis();
+    fetchPagadores();
     fetchAlunos();
   }, [eventoId]);
 
   useEffect(() => {
-    if (responsavelId) {
-      const filtered = alunos.filter(a => a.responsavel_id === responsavelId);
-      setAlunosFiltrados(filtered);
-      setAlunoId("");
-      setTurmaNome("");
+    if (responsavelId && selectedPagador) {
+      // Se o pagador selecionado for um aluno maior, preenche automaticamente
+      if (selectedPagador.tipo === 'aluno') {
+        setAlunoId(responsavelId);
+        const aluno = alunos.find(a => a.id === responsavelId);
+        if (aluno?.turma_id) {
+          fetchTurmaNome(aluno.turma_id);
+        } else {
+          setTurmaNome("Sem turma");
+        }
+        setAlunosFiltrados([]);
+      } else {
+        // Se for um responsável, filtra os alunos dele
+        const filtered = alunos.filter(a => a.responsavel_id === responsavelId);
+        setAlunosFiltrados(filtered);
+        setAlunoId("");
+        setTurmaNome("");
+      }
     } else {
       setAlunosFiltrados([]);
+      setAlunoId("");
+      setTurmaNome("");
     }
-  }, [responsavelId, alunos]);
+  }, [responsavelId, selectedPagador, alunos]);
 
   useEffect(() => {
     if (alunoId) {
@@ -162,6 +188,20 @@ const FinanceiroEventoDetalhes = () => {
       setResponsaveis(data || []);
     } catch (error: any) {
       console.error("Erro ao carregar responsáveis:", error);
+    }
+  };
+
+  const fetchPagadores = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("pagadores_view")
+        .select("*")
+        .order("nome");
+
+      if (error) throw error;
+      setPagadores((data || []) as Pagador[]);
+    } catch (error: any) {
+      console.error("Erro ao carregar pagadores:", error);
     }
   };
 
@@ -406,37 +446,42 @@ const FinanceiroEventoDetalhes = () => {
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="responsavel">Responsável Pagador *</Label>
-                      <Select value={responsavelId} onValueChange={setResponsavelId}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione o responsável" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {responsaveis.map((resp) => (
-                            <SelectItem key={resp.id} value={resp.id}>
-                              {resp.nome_completo}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <Combobox
+                        value={responsavelId}
+                        onValueChange={(value) => {
+                          setResponsavelId(value);
+                          const pagador = pagadores.find(p => p.id === value);
+                          setSelectedPagador(pagador || null);
+                        }}
+                        options={pagadores.map(p => ({
+                          value: p.id,
+                          label: `${p.nome}${p.tipo === 'aluno' ? ' (Aluno Maior)' : ''}`
+                        }))}
+                        placeholder="Busque e selecione o pagador..."
+                        searchPlaceholder="Buscar pagador..."
+                        emptyText="Nenhum pagador encontrado."
+                      />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="aluno">Aluno(a) *</Label>
-                      <Select 
-                        value={alunoId} 
+                      <Combobox
+                        value={alunoId}
                         onValueChange={setAlunoId}
-                        disabled={!responsavelId}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder={responsavelId ? "Selecione o aluno" : "Selecione primeiro o responsável"} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {alunosFiltrados.map((aluno) => (
-                            <SelectItem key={aluno.id} value={aluno.id}>
-                              {aluno.nome_aluno}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        options={selectedPagador?.tipo === 'aluno' 
+                          ? [{ value: selectedPagador.id, label: selectedPagador.nome }]
+                          : alunosFiltrados.map(a => ({ value: a.id, label: a.nome_aluno }))
+                        }
+                        placeholder={
+                          !responsavelId 
+                            ? "Selecione primeiro o pagador" 
+                            : selectedPagador?.tipo === 'aluno'
+                              ? selectedPagador.nome
+                              : "Busque e selecione o aluno..."
+                        }
+                        searchPlaceholder="Buscar aluno..."
+                        emptyText="Nenhum aluno encontrado."
+                        disabled={!responsavelId || selectedPagador?.tipo === 'aluno'}
+                      />
                     </div>
                   </div>
 

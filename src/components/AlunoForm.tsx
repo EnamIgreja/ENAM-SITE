@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Combobox } from "@/components/ui/combobox";
 import {
   Dialog,
   DialogContent,
@@ -334,18 +335,17 @@ const AlunoForm = ({ open, onOpenChange, alunoId, onSuccess }: AlunoFormProps) =
             <Label htmlFor="responsavel">
               Responsável{!maiorDeIdade && " *"}
             </Label>
-            <Select value={responsavelId} onValueChange={setResponsavelId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Selecione o responsável" />
-              </SelectTrigger>
-              <SelectContent>
-                {responsaveis.map((resp) => (
-                  <SelectItem key={resp.id} value={resp.id}>
-                    {resp.nome_completo}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Combobox
+              value={responsavelId}
+              onValueChange={setResponsavelId}
+              options={responsaveis.map(r => ({
+                value: r.id,
+                label: r.nome_completo
+              }))}
+              placeholder="Busque e selecione o responsável..."
+              searchPlaceholder="Buscar responsável..."
+              emptyText="Nenhum responsável encontrado."
+            />
             
             {!showQuickRegister ? (
               <Button

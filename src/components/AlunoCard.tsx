@@ -10,12 +10,17 @@ interface AlunoCardProps {
     nome_responsavel: string;
     maior_de_idade: boolean;
     bolsista: boolean;
+    telefone_celular?: string;
     turma: {
       nome: string;
       modalidade: string;
       professores?: {
         nome_completo: string;
       };
+    } | null;
+    responsavel?: {
+      nome_completo: string;
+      telefone: string;
     } | null;
   };
   onEdit: (id: string) => void;
@@ -127,6 +132,15 @@ const AlunoCard = ({ aluno, onEdit, onDelete }: AlunoCardProps) => {
                 </Badge>
               )}
             </div>
+            {aluno.responsavel && aluno.responsavel.telefone ? (
+              <p className="text-xs text-muted-foreground">
+                Responsável: {aluno.responsavel.nome_completo} - {aluno.responsavel.telefone}
+              </p>
+            ) : aluno.maior_de_idade && aluno.telefone_celular ? (
+              <p className="text-xs text-muted-foreground">
+                Contato: Próprio Aluno - {aluno.telefone_celular}
+              </p>
+            ) : null}
           </div>
         </CardContent>
         <CardFooter className="gap-2 pt-0 flex-wrap">

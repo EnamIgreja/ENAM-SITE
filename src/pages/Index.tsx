@@ -62,7 +62,8 @@ const Index = () => {
       .from("alunos")
       .select(`
         *,
-        turma:turmas(nome, modalidade, professores(nome_completo))
+        turma:turmas(nome, modalidade, professores(nome_completo)),
+        responsavel:responsaveis(nome_completo, telefone)
       `)
       .order("nome_aluno");
 

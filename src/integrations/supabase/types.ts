@@ -251,6 +251,74 @@ export type Database = {
           },
         ]
       }
+      participantes_evento: {
+        Row: {
+          aluno_id: string
+          created_at: string
+          evento_id: string
+          id: string
+          metodo_pagamento: string
+          numero_parcelas: number
+          responsavel_id: string | null
+          turma_id: string
+          updated_at: string
+          valor_total_participacao: number
+        }
+        Insert: {
+          aluno_id: string
+          created_at?: string
+          evento_id: string
+          id?: string
+          metodo_pagamento: string
+          numero_parcelas?: number
+          responsavel_id?: string | null
+          turma_id: string
+          updated_at?: string
+          valor_total_participacao: number
+        }
+        Update: {
+          aluno_id?: string
+          created_at?: string
+          evento_id?: string
+          id?: string
+          metodo_pagamento?: string
+          numero_parcelas?: number
+          responsavel_id?: string | null
+          turma_id?: string
+          updated_at?: string
+          valor_total_participacao?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "participantes_evento_aluno_id_fkey"
+            columns: ["aluno_id"]
+            isOneToOne: false
+            referencedRelation: "alunos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "participantes_evento_evento_id_fkey"
+            columns: ["evento_id"]
+            isOneToOne: false
+            referencedRelation: "eventos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "participantes_evento_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "responsaveis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "participantes_evento_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "turmas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       presencas: {
         Row: {
           aluno_id: string
@@ -472,7 +540,15 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      pagadores_view: {
+        Row: {
+          id: string | null
+          nome: string | null
+          telefone: string | null
+          tipo: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       has_role: {

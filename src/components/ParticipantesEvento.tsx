@@ -1,0 +1,395 @@
+import { useState, useEffect } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Combobox } from "@/components/ui/combobox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { Plus, Users } from "lucide-react";
+
+interface Aluno {
+  id: string;
+  nome_aluno: string;
+  maior_de_idade: boolean;
+  responsavel_id: string | null;
+}
+
+interface Responsavel {
+  id: string;
+  nome_completo: string;
+}
+
+interface Turma {
+  id: string;
+  nome: string;
+}
+
+interface Participante {
+  id: string;
+  aluno_id: string;
+  responsavel_id: string | null;
+  turma_id: string;
+  metodo_pagamento: string;
+  valor_total_participacao: number;
+  numero_parcelas: number;
+  alunos: { nome_aluno: string };
+  responsaveis: { nome_completo: string } | null;
+  turmas: { nome: string };
+}
+
+interface ParticipantesEventoProps {
+  eventoId: string;
+}
+
+export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
+  const { toast } = useToast();
+  const [showForm, setShowForm] = useState(false);
+  const [participantes, setParticipantes] = useState<Participante[]>([]);
+  const [alunos, setAlunos] = useState<Aluno[]>([]);
+  const [responsaveis, setResponsaveis] = useState<Responsavel[]>([]);
+  const [turmas, setTurmas] = useState<Turma[]>([]);
+  const [alunosFiltrados, setAlunosFiltrados] = useState<Turma[]>([]);
+
+  // Form states
+  const [alunoId, setAlunoId] = useState("");
+  const [responsavelId, setResponsavelId] = useState("");
+  const [turmaId, setTurmaId] = useState("");
+  const [metodoPagamento, setMetodoPagamento] = useState("");
+  const [valorTotal, setValorTotal] = useState("");
+  const [numeroParcelas, setNumeroParcelas] = useState("1");
+
+  useEffect(() => {
+    fetchParticipantes();
+    fetchAlunos();
+    fetchResponsaveis();
+    fetchTurmas();
+  }, [eventoId]);
+
+  useEffect(() => {
+    if (alunoId) {
+      const aluno = alunos.find(a => a.id === alunoId);
+      if (aluno) {
+        // Se o aluno é menor de idade, sugerir o responsável vinculado
+        if (!aluno.maior_de_idade && aluno.responsavel_id) {
+          setResponsavelId(aluno.responsavel_id);
+        }
+        // Filtrar turmas do aluno
+        fetchTurmasDoAluno(alunoId);
+      }
+    }
+  }, [alunoId, alunos]);
+
+  const fetchParticipantes = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("participantes_evento")
+        .select(`
+          *,
+          alunos!inner(nome_aluno),
+          responsaveis(nome_completo),
+          turmas!inner(nome)
+        `)
+        .eq("evento_id", eventoId);
+
+      if (error) throw error;
+      setParticipantes(data || []);
+    } catch (error: any) {
+      console.error("Erro ao carregar participantes:", error);
+    }
+  };
+
+  const fetchAlunos = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("alunos")
+        .select("id, nome_aluno, maior_de_idade, responsavel_id")
+        .eq("is_active", true)
+        .order("nome_aluno");
+
+      if (error) throw error;
+      setAlunos(data || []);
+    } catch (error: any) {
+      console.error("Erro ao carregar alunos:", error);
+    }
+  };
+
+  const fetchResponsaveis = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("responsaveis")
+        .select("id, nome_completo")
+        .order("nome_completo");
+
+      if (error) throw error;
+      setResponsaveis(data || []);
+    } catch (error: any) {
+      console.error("Erro ao carregar responsáveis:", error);
+    }
+  };
+
+  const fetchTurmas = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("turmas")
+        .select("id, nome")
+        .order("nome");
+
+      if (error) throw error;
+      setTurmas(data || []);
+    } catch (error: any) {
+      console.error("Erro ao carregar turmas:", error);
+    }
+  };
+
+  const fetchTurmasDoAluno = async (alunoId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from("alunos")
+        .select("turma_id, turmas(id, nome)")
+        .eq("id", alunoId)
+        .single();
+
+      if (error) throw error;
+      
+      if (data?.turmas) {
+        setAlunosFiltrados([data.turmas] as any);
+        setTurmaId(data.turma_id || "");
+      } else {
+        setAlunosFiltrados([]);
+        setTurmaId("");
+      }
+    } catch (error: any) {
+      setAlunosFiltrados([]);
+      setTurmaId("");
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!alunoId || !turmaId || !metodoPagamento || !valorTotal || !numeroParcelas) {
+      toast({
+        title: "Campos obrigatórios",
+        description: "Preencha todos os campos obrigatórios",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const aluno = alunos.find(a => a.id === alunoId);
+    if (!aluno?.maior_de_idade && !responsavelId) {
+      toast({
+        title: "Responsável obrigatório",
+        description: "Alunos menores de idade precisam ter um responsável vinculado",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const { error } = await supabase.from("participantes_evento").insert({
+        evento_id: eventoId,
+        aluno_id: alunoId,
+        responsavel_id: aluno?.maior_de_idade ? null : responsavelId,
+        turma_id: turmaId,
+        metodo_pagamento: metodoPagamento,
+        valor_total_participacao: parseFloat(valorTotal),
+        numero_parcelas: parseInt(numeroParcelas),
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Participante adicionado",
+        description: "O participante foi cadastrado com sucesso",
+      });
+
+      // Reset form
+      setAlunoId("");
+      setResponsavelId("");
+      setTurmaId("");
+      setMetodoPagamento("");
+      setValorTotal("");
+      setNumeroParcelas("1");
+      setShowForm(false);
+      fetchParticipantes();
+    } catch (error: any) {
+      toast({
+        title: "Erro ao adicionar participante",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const alunoOptions = alunos.map(a => ({
+    value: a.id,
+    label: a.nome_aluno
+  }));
+
+  const responsavelOptions = responsaveis.map(r => ({
+    value: r.id,
+    label: r.nome_completo
+  }));
+
+  const turmaOptions = (alunosFiltrados.length > 0 ? alunosFiltrados : turmas).map(t => ({
+    value: t.id,
+    label: t.nome
+  }));
+
+  const alunoSelecionado = alunos.find(a => a.id === alunoId);
+  const isResponsavelOptional = alunoSelecionado?.maior_de_idade;
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2">
+            <Users className="h-5 w-5" />
+            Participantes do Evento
+          </CardTitle>
+          <Button onClick={() => setShowForm(!showForm)} size="sm">
+            <Plus className="mr-2 h-4 w-4" />
+            Adicionar Participante
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {showForm && (
+          <form onSubmit={handleSubmit} className="space-y-4 p-4 border rounded-lg bg-muted/50">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label>Aluno(a) *</Label>
+                <Combobox
+                  value={alunoId}
+                  onValueChange={setAlunoId}
+                  options={alunoOptions}
+                  placeholder="Buscar aluno..."
+                  emptyText="Nenhum aluno encontrado"
+                  searchPlaceholder="Buscar..."
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Responsável {!isResponsavelOptional && "*"}</Label>
+                <Combobox
+                  value={responsavelId}
+                  onValueChange={setResponsavelId}
+                  options={responsavelOptions}
+                  placeholder="Buscar responsável..."
+                  emptyText="Nenhum responsável encontrado"
+                  searchPlaceholder="Buscar..."
+                  disabled={!alunoId}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label>Turma *</Label>
+                <Combobox
+                  value={turmaId}
+                  onValueChange={setTurmaId}
+                  options={turmaOptions}
+                  placeholder="Selecionar turma..."
+                  emptyText="Nenhuma turma encontrada"
+                  searchPlaceholder="Buscar..."
+                  disabled={!alunoId}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Método de Pagamento *</Label>
+                <Select value={metodoPagamento} onValueChange={setMetodoPagamento}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Pix">Pix</SelectItem>
+                    <SelectItem value="Dinheiro">Dinheiro</SelectItem>
+                    <SelectItem value="Cartão de Crédito">Cartão de Crédito</SelectItem>
+                    <SelectItem value="Cartão de Débito">Cartão de Débito</SelectItem>
+                    <SelectItem value="Transferência">Transferência</SelectItem>
+                    <SelectItem value="Boleto">Boleto</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label>Valor Total (R$) *</Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={valorTotal}
+                  onChange={(e) => setValorTotal(e.target.value)}
+                  placeholder="0.00"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Número de Parcelas *</Label>
+                <Input
+                  type="number"
+                  min="1"
+                  value={numeroParcelas}
+                  onChange={(e) => setNumeroParcelas(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-2 justify-end">
+              <Button type="button" variant="outline" onClick={() => setShowForm(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit">
+                Adicionar Participante
+              </Button>
+            </div>
+          </form>
+        )}
+
+        {participantes.length === 0 ? (
+          <p className="text-muted-foreground text-center py-8">
+            Nenhum participante cadastrado neste evento
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Aluno</TableHead>
+                  <TableHead>Turma</TableHead>
+                  <TableHead>Responsável</TableHead>
+                  <TableHead>Método</TableHead>
+                  <TableHead className="text-right">Valor Total</TableHead>
+                  <TableHead className="text-center">Parcelas</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {participantes.map((participante) => (
+                  <TableRow key={participante.id}>
+                    <TableCell className="font-medium">{participante.alunos.nome_aluno}</TableCell>
+                    <TableCell>{participante.turmas.nome}</TableCell>
+                    <TableCell>
+                      {participante.responsaveis?.nome_completo || "Próprio aluno"}
+                    </TableCell>
+                    <TableCell>{participante.metodo_pagamento}</TableCell>
+                    <TableCell className="text-right">
+                      R$ {participante.valor_total_participacao.toFixed(2)}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      {participante.numero_parcelas}x
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

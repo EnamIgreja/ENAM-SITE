@@ -10,10 +10,13 @@ import { Combobox } from "@/components/ui/combobox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Plus, TrendingUp, TrendingDown, DollarSign } from "lucide-react";
+import { ArrowLeft, Plus, TrendingUp, TrendingDown, DollarSign, Pencil, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useAuth } from "@/hooks/useAuth";
+import { EditTransactionDialog } from "@/components/EditTransactionDialog";
+import { DeleteTransactionDialog } from "@/components/DeleteTransactionDialog";
+import { ParticipantesEvento } from "@/components/ParticipantesEvento";
 
 interface Evento {
   id: string;
@@ -90,6 +93,12 @@ const FinanceiroEventoDetalhes = () => {
   const [descricaoSaida, setDescricaoSaida] = useState("");
   const [valorSaida, setValorSaida] = useState("");
   const [metodoPagamentoSaida, setMetodoPagamentoSaida] = useState("");
+
+  // Dialog states
+  const [editingTransaction, setEditingTransaction] = useState<Transacao | null>(null);
+  const [deletingTransaction, setDeletingTransaction] = useState<Transacao | null>(null);
+  const [showEditDialog, setShowEditDialog] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   useEffect(() => {
     fetchEvento();
@@ -194,15 +203,30 @@ const FinanceiroEventoDetalhes = () => {
   const fetchPagadores = async () => {
     try {
       const { data, error } = await supabase
-        .from("pagadores_view")
-        .select("*")
-        .order("nome");
+        .from("pagadores_view" as any)
+        .select("*");
 
       if (error) throw error;
-      setPagadores((data || []) as Pagador[]);
+      
+      // Sort by nome
+      const sortedData = (data || []).sort((a: any, b: any) => 
+        (a.nome || '').localeCompare(b.nome || '')
+      );
+      
+      setPagadores(sortedData as unknown as Pagador[]);
     } catch (error: any) {
       console.error("Erro ao carregar pagadores:", error);
     }
+  };
+
+  const handleEditTransaction = (transaction: Transacao) => {
+    setEditingTransaction(transaction);
+    setShowEditDialog(true);
+  };
+
+  const handleDeleteTransaction = (transaction: Transacao) => {
+    setDeletingTransaction(transaction);
+    setShowDeleteDialog(true);
   };
 
   const fetchAlunos = async () => {
@@ -654,6 +678,7 @@ const FinanceiroEventoDetalhes = () => {
                           <TableHead>Tipo</TableHead>
                           <TableHead className="text-right">Valor</TableHead>
                           <TableHead>Observações</TableHead>
+                          <TableHead className="text-center">Ações</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -695,6 +720,27 @@ const FinanceiroEventoDetalhes = () => {
                             <TableCell className="text-sm text-muted-foreground">
                               {transacao.observacoes || "-"}
                             </TableCell>
+                            <TableCell>
+                              <div className="flex items-center justify-center gap-2">
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  onClick={() => handleEditTransaction(transacao)}
+                                  title="Editar transação"
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  onClick={() => handleDeleteTransaction(transacao)}
+                                  title="Excluir transação"
+                                  className="text-destructive hover:text-destructive"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
@@ -703,8 +749,25 @@ const FinanceiroEventoDetalhes = () => {
                 )}
               </CardContent>
             </Card>
+
+            {/* Módulo de Participantes */}
+            <ParticipantesEvento eventoId={eventoId!} />
           </>
         )}
+
+        {/* Dialogs */}
+        <EditTransactionDialog
+          transaction={editingTransaction}
+          open={showEditDialog}
+          onOpenChange={setShowEditDialog}
+          onSuccess={fetchTransacoes}
+        />
+        <DeleteTransactionDialog
+          transaction={deletingTransaction}
+          open={showDeleteDialog}
+          onOpenChange={setShowDeleteDialog}
+          onSuccess={fetchTransacoes}
+        />
       </main>
     </div>
   );

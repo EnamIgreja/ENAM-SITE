@@ -6,9 +6,12 @@ import { Label } from "@/components/ui/label";
 import { Combobox } from "@/components/ui/combobox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Users } from "lucide-react";
+import { Plus, Users, Pencil, Trash2 } from "lucide-react";
+import { EditParticipanteDialog } from "./EditParticipanteDialog";
+import { DeleteParticipanteDialog } from "./DeleteParticipanteDialog";
 
 interface Aluno {
   id: string;
@@ -35,6 +38,8 @@ interface Participante {
   metodo_pagamento: string;
   valor_total_participacao: number;
   numero_parcelas: number;
+  data_primeira_parcela: string | null;
+  situacao_pagamento: string;
   alunos: { nome_aluno: string };
   responsaveis: { nome_completo: string } | null;
   turmas: { nome: string };
@@ -52,6 +57,10 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
   const [responsaveis, setResponsaveis] = useState<Responsavel[]>([]);
   const [turmas, setTurmas] = useState<Turma[]>([]);
   const [alunosFiltrados, setAlunosFiltrados] = useState<Turma[]>([]);
+  const [editingParticipante, setEditingParticipante] = useState<Participante | null>(null);
+  const [deletingParticipante, setDeletingParticipante] = useState<Participante | null>(null);
+  const [showEditDialog, setShowEditDialog] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   // Form states
   const [alunoId, setAlunoId] = useState("");
@@ -149,14 +158,13 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
       const { data, error } = await supabase
         .from("alunos")
         .select("turma_id, turmas(id, nome)")
-        .eq("id", alunoId)
-        .single();
+        .eq("id", alunoId);
 
       if (error) throw error;
       
-      if (data?.turmas) {
-        setAlunosFiltrados([data.turmas] as any);
-        setTurmaId(data.turma_id || "");
+      if (data && data.length > 0 && data[0].turmas) {
+        setAlunosFiltrados([data[0].turmas] as any);
+        setTurmaId(data[0].turma_id || "");
       } else {
         setAlunosFiltrados([]);
         setTurmaId("");
@@ -165,6 +173,16 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
       setAlunosFiltrados([]);
       setTurmaId("");
     }
+  };
+
+  const handleEditParticipante = (participante: Participante) => {
+    setEditingParticipante(participante);
+    setShowEditDialog(true);
+  };
+
+  const handleDeleteParticipante = (participante: Participante) => {
+    setDeletingParticipante(participante);
+    setShowDeleteDialog(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -361,27 +379,58 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
               <TableHeader>
                 <TableRow>
                   <TableHead>Aluno</TableHead>
-                  <TableHead>Turma</TableHead>
                   <TableHead>Responsável</TableHead>
-                  <TableHead>Método</TableHead>
+                  <TableHead>Turma</TableHead>
+                  <TableHead>Situação</TableHead>
+                  <TableHead>Forma de Pagamento</TableHead>
+                  <TableHead>Data de Pagamento</TableHead>
                   <TableHead className="text-right">Valor Total</TableHead>
                   <TableHead className="text-center">Parcelas</TableHead>
+                  <TableHead className="text-center">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {participantes.map((participante) => (
                   <TableRow key={participante.id}>
                     <TableCell className="font-medium">{participante.alunos.nome_aluno}</TableCell>
-                    <TableCell>{participante.turmas.nome}</TableCell>
                     <TableCell>
                       {participante.responsaveis?.nome_completo || "Próprio aluno"}
                     </TableCell>
+                    <TableCell>{participante.turmas.nome}</TableCell>
+                    <TableCell>
+                      <Badge variant={participante.situacao_pagamento === "Participar" ? "default" : "secondary"}>
+                        {participante.situacao_pagamento}
+                      </Badge>
+                    </TableCell>
                     <TableCell>{participante.metodo_pagamento}</TableCell>
+                    <TableCell>
+                      {participante.data_primeira_parcela 
+                        ? new Date(participante.data_primeira_parcela).toLocaleDateString("pt-BR")
+                        : "-"}
+                    </TableCell>
                     <TableCell className="text-right">
                       R$ {participante.valor_total_participacao.toFixed(2)}
                     </TableCell>
                     <TableCell className="text-center">
                       {participante.numero_parcelas}x
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <div className="flex gap-2 justify-center">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleEditParticipante(participante)}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleDeleteParticipante(participante)}
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -389,6 +438,20 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
             </Table>
           </div>
         )}
+
+        <EditParticipanteDialog
+          open={showEditDialog}
+          onOpenChange={setShowEditDialog}
+          participante={editingParticipante}
+          onSuccess={fetchParticipantes}
+        />
+
+        <DeleteParticipanteDialog
+          open={showDeleteDialog}
+          onOpenChange={setShowDeleteDialog}
+          participante={deletingParticipante}
+          onSuccess={fetchParticipantes}
+        />
       </CardContent>
     </Card>
   );

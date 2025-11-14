@@ -169,7 +169,11 @@ const FinanceiroEventoDetalhes = () => {
     try {
       const { data, error } = await supabase
         .from("transacoes_eventos")
-        .select("*")
+        .select(`
+          *,
+          alunos(nome_aluno),
+          responsaveis(nome_completo)
+        `)
         .eq("evento_id", eventoId)
         .order("data_transacao", { ascending: false });
 
@@ -675,6 +679,8 @@ const FinanceiroEventoDetalhes = () => {
                         <TableRow>
                           <TableHead>Data</TableHead>
                           <TableHead>Descrição</TableHead>
+                          <TableHead>Pagador</TableHead>
+                          <TableHead>Aluno(a)</TableHead>
                           <TableHead>Tipo</TableHead>
                           <TableHead className="text-right">Valor</TableHead>
                           <TableHead>Observações</TableHead>
@@ -691,6 +697,14 @@ const FinanceiroEventoDetalhes = () => {
                               )}
                             </TableCell>
                             <TableCell>{transacao.descricao}</TableCell>
+                            <TableCell>
+                              {(transacao as any).responsaveis?.nome_completo || 
+                               (transacao as any).alunos?.nome_aluno || 
+                               "-"}
+                            </TableCell>
+                            <TableCell>
+                              {(transacao as any).alunos?.nome_aluno || "-"}
+                            </TableCell>
                             <TableCell>
                               <span
                                 className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium ${

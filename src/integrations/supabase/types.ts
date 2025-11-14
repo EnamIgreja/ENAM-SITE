@@ -255,11 +255,13 @@ export type Database = {
         Row: {
           aluno_id: string
           created_at: string
+          data_primeira_parcela: string | null
           evento_id: string
           id: string
           metodo_pagamento: string
           numero_parcelas: number
           responsavel_id: string | null
+          situacao_pagamento: string | null
           turma_id: string
           updated_at: string
           valor_total_participacao: number
@@ -267,11 +269,13 @@ export type Database = {
         Insert: {
           aluno_id: string
           created_at?: string
+          data_primeira_parcela?: string | null
           evento_id: string
           id?: string
           metodo_pagamento: string
           numero_parcelas?: number
           responsavel_id?: string | null
+          situacao_pagamento?: string | null
           turma_id: string
           updated_at?: string
           valor_total_participacao: number
@@ -279,11 +283,13 @@ export type Database = {
         Update: {
           aluno_id?: string
           created_at?: string
+          data_primeira_parcela?: string | null
           evento_id?: string
           id?: string
           metodo_pagamento?: string
           numero_parcelas?: number
           responsavel_id?: string | null
+          situacao_pagamento?: string | null
           turma_id?: string
           updated_at?: string
           valor_total_participacao?: number

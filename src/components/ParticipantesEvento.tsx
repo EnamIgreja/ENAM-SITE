@@ -69,6 +69,10 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
   const [metodoPagamento, setMetodoPagamento] = useState("");
   const [valorTotal, setValorTotal] = useState("");
   const [numeroParcelas, setNumeroParcelas] = useState("1");
+  const [datasVencimento, setDatasVencimento] = useState<string[]>([]);
+  
+  // Search state
+  const [searchParticipante, setSearchParticipante] = useState("");
 
   useEffect(() => {
     fetchParticipantes();
@@ -90,6 +94,12 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
       }
     }
   }, [alunoId, alunos]);
+
+  // Gerar campos de data conforme o número de parcelas
+  useEffect(() => {
+    const numParcelas = parseInt(numeroParcelas) || 1;
+    setDatasVencimento(new Array(numParcelas).fill(""));
+  }, [numeroParcelas]);
 
   const fetchParticipantes = async () => {
     try {
@@ -184,6 +194,15 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
     setDeletingParticipante(participante);
     setShowDeleteDialog(true);
   };
+
+  // Filter participants based on search
+  const filteredParticipantes = participantes.filter(p => {
+    if (!searchParticipante) return true;
+    const searchLower = searchParticipante.toLowerCase();
+    const alunoNome = p.alunos?.nome_aluno?.toLowerCase() || "";
+    const respNome = p.responsaveis?.nome_completo?.toLowerCase() || "";
+    return alunoNome.includes(searchLower) || respNome.includes(searchLower);
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -369,6 +388,16 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
           </form>
         )}
 
+        {/* Campo de busca */}
+        <div className="flex items-center gap-2">
+          <Input
+            placeholder="Buscar por aluno ou responsável..."
+            value={searchParticipante}
+            onChange={(e) => setSearchParticipante(e.target.value)}
+            className="max-w-sm"
+          />
+        </div>
+
         {participantes.length === 0 ? (
           <p className="text-muted-foreground text-center py-8">
             Nenhum participante cadastrado neste evento
@@ -388,9 +417,9 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
                   <TableHead className="text-center">Parcelas</TableHead>
                   <TableHead className="text-center">Ações</TableHead>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {participantes.map((participante) => (
+            </TableHeader>
+            <TableBody>
+              {filteredParticipantes.map((participante) => (
                   <TableRow key={participante.id}>
                     <TableCell className="font-medium">{participante.alunos.nome_aluno}</TableCell>
                     <TableCell>

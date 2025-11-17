@@ -36,6 +36,8 @@ interface Transacao {
   aluno_id?: string;
   parcela_referente?: string;
   metodo_pagamento?: string;
+  alunos?: { nome_aluno: string };
+  responsaveis?: { nome_completo: string };
 }
 
 interface Responsavel {
@@ -99,6 +101,9 @@ const FinanceiroEventoDetalhes = () => {
   const [deletingTransaction, setDeletingTransaction] = useState<Transacao | null>(null);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  
+  // Search state for transactions
+  const [searchTransacao, setSearchTransacao] = useState("");
 
   useEffect(() => {
     fetchEvento();
@@ -189,6 +194,15 @@ const FinanceiroEventoDetalhes = () => {
       setLoading(false);
     }
   };
+
+  // Filter transactions based on search
+  const filteredTransacoes = transacoes.filter(t => {
+    if (!searchTransacao) return true;
+    const searchLower = searchTransacao.toLowerCase();
+    const alunoNome = (t.alunos as any)?.nome_aluno?.toLowerCase() || "";
+    const respNome = (t.responsaveis as any)?.nome_completo?.toLowerCase() || "";
+    return alunoNome.includes(searchLower) || respNome.includes(searchLower);
+  });
 
   const fetchResponsaveis = async () => {
     try {
@@ -293,7 +307,8 @@ const FinanceiroEventoDetalhes = () => {
     }
 
     try {
-      const { error } = await supabase.from("transacoes_eventos").insert({
+      // 1. Inserir na tabela transacoes_eventos
+      const { error: transacaoError } = await supabase.from("transacoes_eventos").insert({
         evento_id: eventoId,
         data_transacao: dataTransacao,
         descricao,
@@ -305,11 +320,25 @@ const FinanceiroEventoDetalhes = () => {
         metodo_pagamento: metodoPagamento,
       });
 
-      if (error) throw error;
+      if (transacaoError) throw transacaoError;
+
+      // 2. Dual Entry: Inserir também no livro_caixa principal
+      const dataMovimento = new Date(dataTransacao);
+      const { error: caixaError } = await supabase.from("livro_caixa").insert({
+        aluno_id: alunoId,
+        ano_referencia: dataMovimento.getFullYear(),
+        mes_referencia: dataMovimento.getMonth() + 1,
+        data_registro: dataTransacao,
+        forma_pagamento: metodoPagamento,
+        nome_pagador: selectedPagador?.nome || "Evento",
+        valor: parseFloat(valor),
+      });
+
+      if (caixaError) throw caixaError;
 
       toast({
         title: "Entrada registrada",
-        description: "Entrada adicionada com sucesso",
+        description: "Entrada adicionada com sucesso no evento e no livro caixa",
       });
 
       setDataTransacao("");
@@ -319,6 +348,7 @@ const FinanceiroEventoDetalhes = () => {
       setAlunoId("");
       setParcelaReferente("");
       setMetodoPagamento("");
+      setSelectedPagador(null);
       fetchTransacoes();
     } catch (error: any) {
       toast({
@@ -342,7 +372,8 @@ const FinanceiroEventoDetalhes = () => {
     }
 
     try {
-      const { error } = await supabase.from("transacoes_eventos").insert({
+      // 1. Inserir na tabela transacoes_eventos
+      const { error: transacaoError } = await supabase.from("transacoes_eventos").insert({
         evento_id: eventoId,
         data_transacao: dataSaida,
         descricao: descricaoSaida,
@@ -351,11 +382,25 @@ const FinanceiroEventoDetalhes = () => {
         metodo_pagamento: metodoPagamentoSaida,
       });
 
-      if (error) throw error;
+      if (transacaoError) throw transacaoError;
+
+      // 2. Dual Entry: Inserir também no livro caixa principal como saída
+      const dataMovimento = new Date(dataSaida);
+      const { error: caixaError } = await supabase.from("caixa").insert({
+        data_movimento: dataSaida,
+        tipo_movimento: "saida",
+        categoria: "Evento",
+        descricao: descricaoSaida,
+        valor: parseFloat(valorSaida),
+        mes_caixa: dataMovimento.getMonth() + 1,
+        ano_caixa: dataMovimento.getFullYear(),
+      });
+
+      if (caixaError) throw caixaError;
 
       toast({
         title: "Saída registrada",
-        description: "Despesa adicionada com sucesso",
+        description: "Despesa adicionada com sucesso no evento e no livro caixa",
       });
 
       setDataSaida("");
@@ -667,7 +712,17 @@ const FinanceiroEventoDetalhes = () => {
               <CardHeader>
                 <CardTitle>Extrato de Transações</CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-4">
+                {/* Campo de busca */}
+                <div className="flex items-center gap-2">
+                  <Input
+                    placeholder="Buscar por pagador ou aluno..."
+                    value={searchTransacao}
+                    onChange={(e) => setSearchTransacao(e.target.value)}
+                    className="max-w-sm"
+                  />
+                </div>
+
                 {transacoes.length === 0 ? (
                   <p className="text-muted-foreground text-center py-8">
                     Nenhuma transação registrada para este evento
@@ -681,14 +736,13 @@ const FinanceiroEventoDetalhes = () => {
                           <TableHead>Descrição</TableHead>
                           <TableHead>Pagador</TableHead>
                           <TableHead>Aluno(a)</TableHead>
-                          <TableHead>Tipo</TableHead>
-                          <TableHead className="text-right">Valor</TableHead>
-                          <TableHead>Observações</TableHead>
+                          <TableHead>Entrada</TableHead>
+                          <TableHead>Saída</TableHead>
                           <TableHead className="text-center">Ações</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {transacoes.map((transacao) => (
+                        {filteredTransacoes.map((transacao) => (
                           <TableRow key={transacao.id}>
                             <TableCell>
                               {format(
@@ -706,33 +760,29 @@ const FinanceiroEventoDetalhes = () => {
                               {(transacao as any).alunos?.nome_aluno || "-"}
                             </TableCell>
                             <TableCell>
-                              <span
-                                className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium ${
-                                  transacao.tipo_transacao === "Entrada"
-                                    ? "bg-green-100 text-green-700"
-                                    : "bg-red-100 text-red-700"
-                                }`}
-                              >
-                                {transacao.tipo_transacao === "Entrada" ? (
-                                  <TrendingUp className="h-3 w-3" />
-                                ) : (
-                                  <TrendingDown className="h-3 w-3" />
-                                )}
-                                {transacao.tipo_transacao}
-                              </span>
+                              {transacao.tipo_transacao === "Entrada" ? (
+                                <div className="flex flex-col">
+                                  <span className="text-green-600 font-medium">
+                                    R$ {Number(transacao.valor).toFixed(2)}
+                                  </span>
+                                  {transacao.metodo_pagamento && (
+                                    <span className="text-xs text-muted-foreground">
+                                      {transacao.metodo_pagamento}
+                                    </span>
+                                  )}
+                                </div>
+                              ) : (
+                                "-"
+                              )}
                             </TableCell>
-                            <TableCell
-                              className={`text-right font-medium ${
-                                transacao.tipo_transacao === "Entrada"
-                                  ? "text-green-600"
-                                  : "text-destructive"
-                              }`}
-                            >
-                              {transacao.tipo_transacao === "Entrada" ? "+" : "-"} R${" "}
-                              {Number(transacao.valor).toFixed(2)}
-                            </TableCell>
-                            <TableCell className="text-sm text-muted-foreground">
-                              {transacao.observacoes || "-"}
+                            <TableCell>
+                              {transacao.tipo_transacao === "Saída" ? (
+                                <span className="text-destructive font-medium">
+                                  R$ {Number(transacao.valor).toFixed(2)}
+                                </span>
+                              ) : (
+                                "-"
+                              )}
                             </TableCell>
                             <TableCell>
                               <div className="flex items-center justify-center gap-2">

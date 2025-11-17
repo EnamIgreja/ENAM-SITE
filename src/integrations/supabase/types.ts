@@ -148,6 +148,47 @@ export type Database = {
         }
         Relationships: []
       }
+      historico_parcelas_evento: {
+        Row: {
+          created_at: string
+          data_pagamento: string | null
+          data_vencimento: string
+          id: string
+          numero_parcela: number
+          participante_id: string
+          status_pagamento: string
+          valor_parcela: number
+        }
+        Insert: {
+          created_at?: string
+          data_pagamento?: string | null
+          data_vencimento: string
+          id?: string
+          numero_parcela: number
+          participante_id: string
+          status_pagamento?: string
+          valor_parcela: number
+        }
+        Update: {
+          created_at?: string
+          data_pagamento?: string | null
+          data_vencimento?: string
+          id?: string
+          numero_parcela?: number
+          participante_id?: string
+          status_pagamento?: string
+          valor_parcela?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "historico_parcelas_evento_participante_id_fkey"
+            columns: ["participante_id"]
+            isOneToOne: false
+            referencedRelation: "participantes_evento"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       livro_caixa: {
         Row: {
           aluno_id: string

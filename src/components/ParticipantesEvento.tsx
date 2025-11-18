@@ -9,9 +9,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Users, Pencil, Trash2 } from "lucide-react";
+import { Plus, Users, Pencil, Trash2, Eye } from "lucide-react";
 import { EditParticipanteDialog } from "./EditParticipanteDialog";
 import { DeleteParticipanteDialog } from "./DeleteParticipanteDialog";
+import { ParcelasDetalhesDialog } from "./ParcelasDetalhesDialog";
 
 interface Aluno {
   id: string;
@@ -61,6 +62,9 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
   const [deletingParticipante, setDeletingParticipante] = useState<Participante | null>(null);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [viewingParticipanteId, setViewingParticipanteId] = useState<string | null>(null);
+  const [viewingAlunoNome, setViewingAlunoNome] = useState("");
+  const [showParcelasDialog, setShowParcelasDialog] = useState(false);
 
   // Form states
   const [alunoId, setAlunoId] = useState("");
@@ -201,6 +205,12 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
   const handleDeleteParticipante = (participante: Participante) => {
     setDeletingParticipante(participante);
     setShowDeleteDialog(true);
+  };
+
+  const handleViewParcelas = (participante: Participante) => {
+    setViewingParticipanteId(participante.id);
+    setViewingAlunoNome(participante.alunos.nome_aluno);
+    setShowParcelasDialog(true);
   };
 
   // Filter participants based on search
@@ -513,6 +523,14 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
                         <Button
                           size="sm"
                           variant="ghost"
+                          onClick={() => handleViewParcelas(participante)}
+                          title="Ver detalhes das parcelas"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
                           onClick={() => handleEditParticipante(participante)}
                         >
                           <Pencil className="h-4 w-4" />
@@ -545,6 +563,13 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
           onOpenChange={setShowDeleteDialog}
           participante={deletingParticipante}
           onSuccess={fetchParticipantes}
+        />
+
+        <ParcelasDetalhesDialog
+          open={showParcelasDialog}
+          onOpenChange={setShowParcelasDialog}
+          participanteId={viewingParticipanteId}
+          alunoNome={viewingAlunoNome}
         />
       </CardContent>
     </Card>

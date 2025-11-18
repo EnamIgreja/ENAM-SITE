@@ -98,7 +98,15 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
   // Gerar campos de data conforme o número de parcelas
   useEffect(() => {
     const numParcelas = parseInt(numeroParcelas) || 1;
-    setDatasVencimento(new Array(numParcelas).fill(""));
+    const currentDates = [...datasVencimento];
+    
+    if (currentDates.length < numParcelas) {
+      // Adicionar mais campos se aumentou o número de parcelas
+      setDatasVencimento([...currentDates, ...new Array(numParcelas - currentDates.length).fill("")]);
+    } else if (currentDates.length > numParcelas) {
+      // Remover campos extras se diminuiu o número de parcelas
+      setDatasVencimento(currentDates.slice(0, numParcelas));
+    }
   }, [numeroParcelas]);
 
   const fetchParticipantes = async () => {
@@ -226,18 +234,52 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
       return;
     }
 
-    try {
-      const { error } = await supabase.from("participantes_evento").insert({
-        evento_id: eventoId,
-        aluno_id: alunoId,
-        responsavel_id: aluno?.maior_de_idade ? null : responsavelId,
-        turma_id: turmaId,
-        metodo_pagamento: metodoPagamento,
-        valor_total_participacao: parseFloat(valorTotal),
-        numero_parcelas: parseInt(numeroParcelas),
+    // Validar datas de vencimento
+    const numParcelas = parseInt(numeroParcelas);
+    const datasPreenchidas = datasVencimento.filter(d => d && d.trim() !== "");
+    if (datasPreenchidas.length !== numParcelas) {
+      toast({
+        title: "Datas de vencimento obrigatórias",
+        description: `Preencha as datas de vencimento para todas as ${numParcelas} parcelas`,
+        variant: "destructive",
       });
+      return;
+    }
 
-      if (error) throw error;
+    try {
+      // Inserir participante
+      const { data: participanteData, error: participanteError } = await supabase
+        .from("participantes_evento")
+        .insert({
+          evento_id: eventoId,
+          aluno_id: alunoId,
+          responsavel_id: aluno?.maior_de_idade ? null : responsavelId,
+          turma_id: turmaId,
+          metodo_pagamento: metodoPagamento,
+          valor_total_participacao: parseFloat(valorTotal),
+          numero_parcelas: numParcelas,
+          data_primeira_parcela: datasVencimento[0],
+        })
+        .select()
+        .single();
+
+      if (participanteError) throw participanteError;
+
+      // Inserir histórico de parcelas com datas customizadas
+      const valorParcela = parseFloat(valorTotal) / numParcelas;
+      const parcelasInsert = datasVencimento.map((dataVencimento, index) => ({
+        participante_id: participanteData.id,
+        numero_parcela: index + 1,
+        data_vencimento: dataVencimento,
+        valor_parcela: valorParcela,
+        status_pagamento: "pendente",
+      }));
+
+      const { error: parcelasError } = await supabase
+        .from("historico_parcelas_evento")
+        .insert(parcelasInsert);
+
+      if (parcelasError) throw parcelasError;
 
       toast({
         title: "Participante adicionado",
@@ -376,6 +418,29 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
                 />
               </div>
             </div>
+
+            {parseInt(numeroParcelas) > 0 && (
+              <div className="space-y-4">
+                <Label className="text-base font-semibold">Datas de Vencimento das Parcelas *</Label>
+                <div className="grid gap-4 md:grid-cols-2">
+                  {datasVencimento.map((data, index) => (
+                    <div key={index} className="space-y-2">
+                      <Label>Parcela {index + 1}</Label>
+                      <Input
+                        type="date"
+                        value={data}
+                        onChange={(e) => {
+                          const newDatas = [...datasVencimento];
+                          newDatas[index] = e.target.value;
+                          setDatasVencimento(newDatas);
+                        }}
+                        required
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="flex gap-2 justify-end">
               <Button type="button" variant="outline" onClick={() => setShowForm(false)}>

@@ -297,10 +297,20 @@ const FinanceiroEventoDetalhes = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!dataTransacao || !descricao || !valor || !responsavelId || !alunoId || !parcelaReferente || !metodoPagamento) {
+    if (!dataTransacao || !descricao || !valor || !parcelaReferente || !metodoPagamento) {
       toast({
         title: "Campos obrigatórios",
         description: "Preencha todos os campos obrigatórios marcados com *",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validação: pelo menos um ID (responsável ou aluno) deve ser fornecido
+    if (!responsavelId && !alunoId) {
+      toast({
+        title: "Erro ao registrar entrada",
+        description: "Selecione pelo menos um aluno ou responsável para a transação",
         variant: "destructive",
       });
       return;
@@ -314,8 +324,8 @@ const FinanceiroEventoDetalhes = () => {
         descricao,
         tipo_transacao: "Entrada",
         valor: parseFloat(valor),
-        responsavel_id: responsavelId,
-        aluno_id: alunoId,
+        responsavel_id: responsavelId || null,
+        aluno_id: alunoId || null,
         parcela_referente: parcelaReferente,
         metodo_pagamento: metodoPagamento,
       });
@@ -388,7 +398,7 @@ const FinanceiroEventoDetalhes = () => {
       const dataMovimento = new Date(dataSaida);
       const { error: caixaError } = await supabase.from("caixa").insert({
         data_movimento: dataSaida,
-        tipo_movimento: "saida",
+        tipo_movimento: "Saída",
         categoria: "Evento",
         descricao: descricaoSaida,
         valor: parseFloat(valorSaida),

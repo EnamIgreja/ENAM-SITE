@@ -10,7 +10,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Plus, TrendingUp, TrendingDown, DollarSign, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Plus, TrendingUp, TrendingDown, DollarSign, Pencil, Trash2, Receipt } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useAuth } from "@/hooks/useAuth";
@@ -64,6 +64,14 @@ interface Turma {
   nome: string;
 }
 
+interface ParcelaEvento {
+  id: string;
+  numero_parcela: number;
+  data_vencimento: string;
+  valor_parcela: number;
+  status_pagamento: string;
+}
+
 const FinanceiroEventoDetalhes = () => {
   useAuth(true, true);
   const { eventoId } = useParams<{ eventoId: string }>();
@@ -89,6 +97,8 @@ const FinanceiroEventoDetalhes = () => {
   const [alunoId, setAlunoId] = useState("");
   const [parcelaReferente, setParcelaReferente] = useState("");
   const [metodoPagamento, setMetodoPagamento] = useState("");
+  const [parcelasDisponiveis, setParcelasDisponiveis] = useState<ParcelaEvento[]>([]);
+  const [parcelaSelecionadaId, setParcelaSelecionadaId] = useState("");
 
   // Form states - Saídas
   const [dataSaida, setDataSaida] = useState("");
@@ -261,6 +271,42 @@ const FinanceiroEventoDetalhes = () => {
     }
   };
 
+  const fetchParcelasPendentes = async (alunoIdParam: string) => {
+    if (!alunoIdParam || !eventoId) return;
+    
+    try {
+      // Buscar participante do aluno no evento
+      const { data: participante, error: participanteError } = await supabase
+        .from("participantes_evento")
+        .select("id")
+        .eq("evento_id", eventoId)
+        .eq("aluno_id", alunoIdParam)
+        .maybeSingle();
+
+      if (participanteError) throw participanteError;
+      
+      if (!participante) {
+        setParcelasDisponiveis([]);
+        return;
+      }
+
+      // Buscar parcelas pendentes do participante
+      const { data: parcelas, error: parcelasError } = await supabase
+        .from("historico_parcelas_evento")
+        .select("*")
+        .eq("participante_id", participante.id)
+        .eq("status_pagamento", "pendente")
+        .order("numero_parcela");
+
+      if (parcelasError) throw parcelasError;
+      
+      setParcelasDisponiveis(parcelas || []);
+    } catch (error: any) {
+      console.error("Erro ao carregar parcelas pendentes:", error);
+      setParcelasDisponiveis([]);
+    }
+  };
+
   const fetchTurmaNome = async (turmaId: string) => {
     try {
       const { data, error } = await supabase
@@ -297,7 +343,7 @@ const FinanceiroEventoDetalhes = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!dataTransacao || !descricao || !valor || !parcelaReferente || !metodoPagamento) {
+    if (!dataTransacao || !descricao || !valor || !metodoPagamento) {
       toast({
         title: "Campos obrigatórios",
         description: "Preencha todos os campos obrigatórios marcados com *",
@@ -326,11 +372,24 @@ const FinanceiroEventoDetalhes = () => {
         valor: parseFloat(valor),
         responsavel_id: responsavelId || null,
         aluno_id: alunoId || null,
-        parcela_referente: parcelaReferente,
+        parcela_referente: parcelaSelecionadaId ? `Parcela ${parcelasDisponiveis.find(p => p.id === parcelaSelecionadaId)?.numero_parcela}` : parcelaReferente,
         metodo_pagamento: metodoPagamento,
       });
 
       if (transacaoError) throw transacaoError;
+
+      // 2. Se uma parcela foi selecionada, atualizar seu status para "pago"
+      if (parcelaSelecionadaId) {
+        const { error: parcelaError } = await supabase
+          .from("historico_parcelas_evento")
+          .update({ 
+            status_pagamento: "pago",
+            data_pagamento: dataTransacao
+          })
+          .eq("id", parcelaSelecionadaId);
+
+        if (parcelaError) throw parcelaError;
+      }
 
       // 2. Dual Entry: Inserir também no livro_caixa principal
       const dataMovimento = new Date(dataTransacao);
@@ -358,6 +417,8 @@ const FinanceiroEventoDetalhes = () => {
       setAlunoId("");
       setParcelaReferente("");
       setMetodoPagamento("");
+      setParcelaSelecionadaId("");
+      setParcelasDisponiveis([]);
       setSelectedPagador(null);
       fetchTransacoes();
     } catch (error: any) {
@@ -549,7 +610,12 @@ const FinanceiroEventoDetalhes = () => {
                       <Label htmlFor="aluno">Aluno(a) *</Label>
                       <Combobox
                         value={alunoId}
-                        onValueChange={setAlunoId}
+                        onValueChange={(value) => {
+                          setAlunoId(value);
+                          setParcelaSelecionadaId("");
+                          setParcelaReferente("");
+                          fetchParcelasPendentes(value);
+                        }}
                         options={selectedPagador?.tipo === 'aluno' 
                           ? [{ value: selectedPagador.id, label: selectedPagador.nome }]
                           : alunosFiltrados.map(a => ({ value: a.id, label: a.nome_aluno }))
@@ -606,12 +672,40 @@ const FinanceiroEventoDetalhes = () => {
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="parcela">Parcela Referente *</Label>
-                      <Input
-                        id="parcela"
-                        value={parcelaReferente}
-                        onChange={(e) => setParcelaReferente(e.target.value)}
-                        placeholder="Ex: Mensalidade 01/2025"
-                      />
+                      {parcelasDisponiveis.length > 0 ? (
+                        <Select 
+                          value={parcelaSelecionadaId} 
+                          onValueChange={(value) => {
+                            setParcelaSelecionadaId(value);
+                            const parcela = parcelasDisponiveis.find(p => p.id === value);
+                            if (parcela) {
+                              setValor(parcela.valor_parcela.toString());
+                            }
+                          }}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione a parcela pendente" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {parcelasDisponiveis.map((parcela) => (
+                              <SelectItem key={parcela.id} value={parcela.id}>
+                                <div className="flex items-center gap-2">
+                                  <Receipt className="h-4 w-4" />
+                                  Parcela {parcela.numero_parcela} - Vencimento: {format(new Date(parcela.data_vencimento + "T00:00:00"), "dd/MM/yyyy")} - R$ {Number(parcela.valor_parcela).toFixed(2)}
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Input
+                          id="parcela"
+                          value={parcelaReferente}
+                          onChange={(e) => setParcelaReferente(e.target.value)}
+                          placeholder={alunoId ? "Nenhuma parcela pendente encontrada" : "Selecione um aluno primeiro"}
+                          disabled={!alunoId}
+                        />
+                      )}
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="metodo">Método de Pagamento *</Label>

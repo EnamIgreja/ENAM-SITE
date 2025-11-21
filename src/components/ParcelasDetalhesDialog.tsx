@@ -114,7 +114,7 @@ export function ParcelasDetalhesDialog({
                         {parcela.numero_parcela}/{totalParcelas}
                       </TableCell>
                       <TableCell>
-                        {format(new Date(parcela.data_vencimento + "T00:00:00"), "dd/MM/yyyy")}
+                        {parcela.data_vencimento.split('-').reverse().join('/')}
                       </TableCell>
                       <TableCell>R$ {Number(parcela.valor_parcela).toFixed(2)}</TableCell>
                       <TableCell>
@@ -127,7 +127,7 @@ export function ParcelasDetalhesDialog({
                       </TableCell>
                       <TableCell>
                         {parcela.data_pagamento 
-                          ? format(new Date(parcela.data_pagamento + "T00:00:00"), "dd/MM/yyyy")
+                          ? parcela.data_pagamento.split('-').reverse().join('/')
                           : "-"}
                       </TableCell>
                     </TableRow>

@@ -538,7 +538,7 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
                       {participante.todasParcelasPagas ? (
                         <span className="text-green-600 font-semibold">Quitado</span>
                       ) : participante.proximaParcelaData ? (
-                        new Date(participante.proximaParcelaData).toLocaleDateString("pt-BR")
+                        participante.proximaParcelaData.split('-').reverse().join('/')
                       ) : (
                         "-"
                       )}

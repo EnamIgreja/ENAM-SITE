@@ -111,6 +111,7 @@ const FinanceiroEventoDetalhes = () => {
   const [deletingTransaction, setDeletingTransaction] = useState<Transacao | null>(null);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [participantesKey, setParticipantesKey] = useState(0);
   
   // Search state for transactions
   const [searchTransacao, setSearchTransacao] = useState("");
@@ -271,17 +272,23 @@ const FinanceiroEventoDetalhes = () => {
     }
   };
 
-  const fetchParcelasPendentes = async (alunoIdParam: string) => {
+  const fetchParcelasPendentes = async (alunoIdParam: string, responsavelIdParam?: string) => {
     if (!alunoIdParam || !eventoId) return;
     
     try {
-      // Buscar participante do aluno no evento
-      const { data: participante, error: participanteError } = await supabase
+      // Buscar participante do aluno no evento (com ou sem responsável)
+      let query = supabase
         .from("participantes_evento")
         .select("id")
         .eq("evento_id", eventoId)
-        .eq("aluno_id", alunoIdParam)
-        .maybeSingle();
+        .eq("aluno_id", alunoIdParam);
+      
+      // Se responsavelId foi fornecido, incluir na busca
+      if (responsavelIdParam) {
+        query = query.eq("responsavel_id", responsavelIdParam);
+      }
+      
+      const { data: participante, error: participanteError } = await query.maybeSingle();
 
       if (participanteError) throw participanteError;
       
@@ -432,6 +439,7 @@ const FinanceiroEventoDetalhes = () => {
       setParcelasDisponiveis([]);
       setSelectedPagador(null);
       fetchTransacoes();
+      setParticipantesKey(prev => prev + 1); // Atualiza o componente de participantes
     } catch (error: any) {
       toast({
         title: "Erro ao registrar entrada",
@@ -624,7 +632,7 @@ const FinanceiroEventoDetalhes = () => {
                         onValueChange={(value) => {
                           setAlunoId(value);
                           setParcelaSelecionadaId("");
-                          fetchParcelasPendentes(value);
+                          fetchParcelasPendentes(value, responsavelId);
                         }}
                         options={selectedPagador?.tipo === 'aluno' 
                           ? [{ value: selectedPagador.id, label: selectedPagador.nome }]
@@ -705,7 +713,7 @@ const FinanceiroEventoDetalhes = () => {
                         <SelectContent>
                           {parcelasDisponiveis.map((parcela) => (
                             <SelectItem key={parcela.id} value={parcela.id}>
-                              Parcela {parcela.numero_parcela} - Vencimento: {format(new Date(parcela.data_vencimento + "T00:00:00"), "dd/MM/yyyy")} - R$ {Number(parcela.valor_parcela).toFixed(2)}
+                              Parcela {parcela.numero_parcela} - Vencimento: {parcela.data_vencimento.split('-').reverse().join('/')} - R$ {Number(parcela.valor_parcela).toFixed(2)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -923,7 +931,7 @@ const FinanceiroEventoDetalhes = () => {
             </Card>
 
             {/* Módulo de Participantes */}
-            <ParticipantesEvento eventoId={eventoId!} />
+            <ParticipantesEvento key={participantesKey} eventoId={eventoId!} />
           </>
         )}
 

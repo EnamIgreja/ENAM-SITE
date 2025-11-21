@@ -44,6 +44,8 @@ interface Participante {
   alunos: { nome_aluno: string };
   responsaveis: { nome_completo: string } | null;
   turmas: { nome: string };
+  proximaParcelaData?: string | null;
+  todasParcelasPagas?: boolean;
 }
 
 interface ParticipantesEventoProps {
@@ -126,7 +128,32 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
         .eq("evento_id", eventoId);
 
       if (error) throw error;
-      setParticipantes(data || []);
+      
+      // Para cada participante, buscar a próxima parcela pendente
+      const participantesComDatas = await Promise.all((data || []).map(async (participante) => {
+        const { data: parcelas } = await supabase
+          .from("historico_parcelas_evento")
+          .select("data_vencimento, status_pagamento")
+          .eq("participante_id", participante.id)
+          .eq("status_pagamento", "pendente")
+          .order("numero_parcela")
+          .limit(1);
+        
+        const { data: todasParcelas } = await supabase
+          .from("historico_parcelas_evento")
+          .select("status_pagamento")
+          .eq("participante_id", participante.id);
+        
+        const todasPagas = todasParcelas?.every(p => p.status_pagamento === "pago");
+        
+        return {
+          ...participante,
+          proximaParcelaData: parcelas && parcelas.length > 0 ? parcelas[0].data_vencimento : null,
+          todasParcelasPagas: todasPagas || false,
+        };
+      }));
+      
+      setParticipantes(participantesComDatas);
     } catch (error: any) {
       console.error("Erro ao carregar participantes:", error);
     }
@@ -508,9 +535,11 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
                     </TableCell>
                     <TableCell>{participante.metodo_pagamento}</TableCell>
                     <TableCell>
-                      {participante.data_primeira_parcela 
-                        ? new Date(participante.data_primeira_parcela).toLocaleDateString("pt-BR")
-                        : "-"}
+                      {participante.todasParcelasPagas 
+                        ? "Quitado"
+                        : participante.proximaParcelaData 
+                          ? new Date(participante.proximaParcelaData).toLocaleDateString("pt-BR")
+                          : "-"}
                     </TableCell>
                     <TableCell className="text-right">
                       R$ {participante.valor_total_participacao.toFixed(2)}

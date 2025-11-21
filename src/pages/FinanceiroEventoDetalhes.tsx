@@ -363,6 +363,15 @@ const FinanceiroEventoDetalhes = () => {
     }
 
     try {
+      // Buscar o responsável do aluno se não foi fornecido
+      let finalResponsavelId = responsavelId;
+      if (!finalResponsavelId && alunoId) {
+        const aluno = alunos.find(a => a.id === alunoId);
+        if (aluno?.responsavel_id) {
+          finalResponsavelId = aluno.responsavel_id;
+        }
+      }
+
       // 1. Inserir na tabela transacoes_eventos
       const { error: transacaoError } = await supabase.from("transacoes_eventos").insert({
         evento_id: eventoId,
@@ -370,7 +379,7 @@ const FinanceiroEventoDetalhes = () => {
         descricao,
         tipo_transacao: "Entrada",
         valor: parseFloat(valor),
-        responsavel_id: responsavelId || null,
+        responsavel_id: finalResponsavelId || null,
         aluno_id: alunoId || null,
         parcela_referente: parcelaSelecionadaId ? `Parcela ${parcelasDisponiveis.find(p => p.id === parcelaSelecionadaId)?.numero_parcela}` : parcelaReferente,
         metodo_pagamento: metodoPagamento,

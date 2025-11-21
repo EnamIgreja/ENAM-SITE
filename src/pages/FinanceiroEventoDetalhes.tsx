@@ -95,10 +95,10 @@ const FinanceiroEventoDetalhes = () => {
   const [valor, setValor] = useState("");
   const [responsavelId, setResponsavelId] = useState("");
   const [alunoId, setAlunoId] = useState("");
-  const [parcelaReferente, setParcelaReferente] = useState("");
   const [metodoPagamento, setMetodoPagamento] = useState("");
   const [parcelasDisponiveis, setParcelasDisponiveis] = useState<ParcelaEvento[]>([]);
   const [parcelaSelecionadaId, setParcelaSelecionadaId] = useState("");
+  const [observacoes, setObservacoes] = useState("");
 
   // Form states - Saídas
   const [dataSaida, setDataSaida] = useState("");
@@ -373,6 +373,7 @@ const FinanceiroEventoDetalhes = () => {
       }
 
       // 1. Inserir na tabela transacoes_eventos
+      const parcelaInfo = parcelasDisponiveis.find(p => p.id === parcelaSelecionadaId);
       const { error: transacaoError } = await supabase.from("transacoes_eventos").insert({
         evento_id: eventoId,
         data_transacao: dataTransacao,
@@ -381,14 +382,15 @@ const FinanceiroEventoDetalhes = () => {
         valor: parseFloat(valor),
         responsavel_id: finalResponsavelId || null,
         aluno_id: alunoId || null,
-        parcela_referente: parcelaSelecionadaId ? `Parcela ${parcelasDisponiveis.find(p => p.id === parcelaSelecionadaId)?.numero_parcela}` : parcelaReferente,
+        parcela_referente: parcelaInfo ? `Parcela ${parcelaInfo.numero_parcela}` : null,
         metodo_pagamento: metodoPagamento,
+        observacoes: observacoes || null,
       });
 
       if (transacaoError) throw transacaoError;
 
       // 2. Se uma parcela foi selecionada, atualizar seu status para "pago"
-      if (parcelaSelecionadaId) {
+      if (parcelaSelecionadaId && parcelaInfo) {
         const { error: parcelaError } = await supabase
           .from("historico_parcelas_evento")
           .update({ 
@@ -424,8 +426,8 @@ const FinanceiroEventoDetalhes = () => {
       setValor("");
       setResponsavelId("");
       setAlunoId("");
-      setParcelaReferente("");
       setMetodoPagamento("");
+      setObservacoes("");
       setParcelaSelecionadaId("");
       setParcelasDisponiveis([]);
       setSelectedPagador(null);
@@ -622,7 +624,6 @@ const FinanceiroEventoDetalhes = () => {
                         onValueChange={(value) => {
                           setAlunoId(value);
                           setParcelaSelecionadaId("");
-                          setParcelaReferente("");
                           fetchParcelasPendentes(value);
                         }}
                         options={selectedPagador?.tipo === 'aluno' 
@@ -681,40 +682,34 @@ const FinanceiroEventoDetalhes = () => {
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="parcela">Parcela Referente *</Label>
-                      {parcelasDisponiveis.length > 0 ? (
-                        <Select 
-                          value={parcelaSelecionadaId} 
-                          onValueChange={(value) => {
-                            setParcelaSelecionadaId(value);
-                            const parcela = parcelasDisponiveis.find(p => p.id === value);
-                            if (parcela) {
-                              setValor(parcela.valor_parcela.toString());
-                            }
-                          }}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione a parcela pendente" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {parcelasDisponiveis.map((parcela) => (
-                              <SelectItem key={parcela.id} value={parcela.id}>
-                                <div className="flex items-center gap-2">
-                                  <Receipt className="h-4 w-4" />
-                                  Parcela {parcela.numero_parcela} - Vencimento: {format(new Date(parcela.data_vencimento + "T00:00:00"), "dd/MM/yyyy")} - R$ {Number(parcela.valor_parcela).toFixed(2)}
-                                </div>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <Input
-                          id="parcela"
-                          value={parcelaReferente}
-                          onChange={(e) => setParcelaReferente(e.target.value)}
-                          placeholder={alunoId ? "Nenhuma parcela pendente encontrada" : "Selecione um aluno primeiro"}
-                          disabled={!alunoId}
-                        />
-                      )}
+                      <Select 
+                        value={parcelaSelecionadaId} 
+                        onValueChange={(value) => {
+                          setParcelaSelecionadaId(value);
+                          const parcela = parcelasDisponiveis.find(p => p.id === value);
+                          if (parcela) {
+                            setValor(parcela.valor_parcela.toString());
+                          }
+                        }}
+                        disabled={!alunoId || parcelasDisponiveis.length === 0}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder={
+                            !alunoId 
+                              ? "Selecione um aluno primeiro" 
+                              : parcelasDisponiveis.length === 0 
+                                ? "Nenhuma parcela pendente" 
+                                : "Selecione a parcela"
+                          } />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {parcelasDisponiveis.map((parcela) => (
+                            <SelectItem key={parcela.id} value={parcela.id}>
+                              Parcela {parcela.numero_parcela} - Vencimento: {format(new Date(parcela.data_vencimento + "T00:00:00"), "dd/MM/yyyy")} - R$ {Number(parcela.valor_parcela).toFixed(2)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="metodo">Método de Pagamento *</Label>

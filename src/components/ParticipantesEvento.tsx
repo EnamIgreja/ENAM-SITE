@@ -535,11 +535,13 @@ export function ParticipantesEvento({ eventoId }: ParticipantesEventoProps) {
                     </TableCell>
                     <TableCell>{participante.metodo_pagamento}</TableCell>
                     <TableCell>
-                      {participante.todasParcelasPagas 
-                        ? "Quitado"
-                        : participante.proximaParcelaData 
-                          ? new Date(participante.proximaParcelaData).toLocaleDateString("pt-BR")
-                          : "-"}
+                      {participante.todasParcelasPagas ? (
+                        <span className="text-green-600 font-semibold">Quitado</span>
+                      ) : participante.proximaParcelaData ? (
+                        new Date(participante.proximaParcelaData).toLocaleDateString("pt-BR")
+                      ) : (
+                        "-"
+                      )}
                     </TableCell>
                     <TableCell className="text-right">
                       R$ {participante.valor_total_participacao.toFixed(2)}

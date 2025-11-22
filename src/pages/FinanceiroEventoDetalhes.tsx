@@ -422,23 +422,31 @@ const FinanceiroEventoDetalhes = () => {
         if (parcelaError) throw parcelaError;
       }
 
-      // 2. Dual Entry: Inserir também no livro_caixa principal
-      const dataMovimento = new Date(dataTransacao);
-      const { error: caixaError } = await supabase.from("livro_caixa").insert({
-        aluno_id: alunoId,
-        ano_referencia: dataMovimento.getFullYear(),
-        mes_referencia: dataMovimento.getMonth() + 1,
-        data_registro: dataTransacao,
-        forma_pagamento: metodoPagamento,
-        nome_pagador: selectedPagador?.nome || "Evento",
-        valor: parseFloat(valor),
-      });
+      // 3. Dual Entry: Inserir no livro_caixa principal (EXCETO Cartão e Dinheiro)
+      const metodosExcluidos = ["Cartão", "Dinheiro"];
+      if (!metodosExcluidos.includes(metodoPagamento)) {
+        const dataMovimento = new Date(dataTransacao);
+        const categoriaDinamica = `Eventos: ${evento?.nome_evento || "Sem Nome"}`;
+        
+        const { error: caixaError } = await supabase.from("caixa").insert({
+          tipo_movimento: "ENTRADA",
+          categoria: categoriaDinamica,
+          descricao,
+          valor: parseFloat(valor),
+          data_movimento: dataTransacao,
+          mes_caixa: dataMovimento.getMonth() + 1,
+          ano_caixa: dataMovimento.getFullYear(),
+          pagador: selectedPagador?.nome || "Evento",
+        });
 
-      if (caixaError) throw caixaError;
+        if (caixaError) throw caixaError;
+      }
 
       toast({
         title: "Entrada registrada",
-        description: "Entrada adicionada com sucesso no evento e no livro caixa",
+        description: metodosExcluidos.includes(metodoPagamento) 
+          ? "Entrada adicionada com sucesso no evento" 
+          : "Entrada adicionada com sucesso no evento e no livro caixa",
       });
 
       setDataTransacao("");
@@ -487,23 +495,31 @@ const FinanceiroEventoDetalhes = () => {
 
       if (transacaoError) throw transacaoError;
 
-      // 2. Dual Entry: Inserir também no livro caixa principal como saída
-      const dataMovimento = new Date(dataSaida);
-      const { error: caixaError } = await supabase.from("caixa").insert({
-        data_movimento: dataSaida,
-        tipo_movimento: "Saída",
-        categoria: "Evento",
-        descricao: descricaoSaida,
-        valor: parseFloat(valorSaida),
-        mes_caixa: dataMovimento.getMonth() + 1,
-        ano_caixa: dataMovimento.getFullYear(),
-      });
+      // 2. Dual Entry: Inserir no livro caixa principal (EXCETO Cartão e Dinheiro)
+      const metodosExcluidos = ["Cartão", "Dinheiro"];
+      if (!metodosExcluidos.includes(metodoPagamentoSaida)) {
+        const dataMovimento = new Date(dataSaida);
+        const categoriaDinamica = `Eventos: ${evento?.nome_evento || "Sem Nome"}`;
+        
+        const { error: caixaError } = await supabase.from("caixa").insert({
+          data_movimento: dataSaida,
+          tipo_movimento: "SAIDA",
+          categoria: categoriaDinamica,
+          descricao: descricaoSaida,
+          valor: parseFloat(valorSaida),
+          mes_caixa: dataMovimento.getMonth() + 1,
+          ano_caixa: dataMovimento.getFullYear(),
+          pagador: "N/A",
+        });
 
-      if (caixaError) throw caixaError;
+        if (caixaError) throw caixaError;
+      }
 
       toast({
         title: "Saída registrada",
-        description: "Despesa adicionada com sucesso no evento e no livro caixa",
+        description: metodosExcluidos.includes(metodoPagamentoSaida)
+          ? "Despesa adicionada com sucesso no evento"
+          : "Despesa adicionada com sucesso no evento e no livro caixa",
       });
 
       setDataSaida("");

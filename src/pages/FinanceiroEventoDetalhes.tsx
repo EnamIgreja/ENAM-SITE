@@ -158,8 +158,15 @@ const FinanceiroEventoDetalhes = () => {
       } else {
         setTurmaNome("Sem turma");
       }
+
+      // Sempre que o aluno mudar, carregar as parcelas pendentes
+      const shouldFiltrarPorResponsavel = selectedPagador?.tipo === 'responsavel' && !!responsavelId;
+      fetchParcelasPendentes(alunoId, shouldFiltrarPorResponsavel ? responsavelId : undefined);
+    } else {
+      setTurmaNome("");
+      setParcelasDisponiveis([]);
     }
-  }, [alunoId, alunos]);
+  }, [alunoId, alunos, selectedPagador, responsavelId]);
 
   const fetchEvento = async () => {
     try {
@@ -632,7 +639,6 @@ const FinanceiroEventoDetalhes = () => {
                         onValueChange={(value) => {
                           setAlunoId(value);
                           setParcelaSelecionadaId("");
-                          fetchParcelasPendentes(value, responsavelId);
                         }}
                         options={selectedPagador?.tipo === 'aluno' 
                           ? [{ value: selectedPagador.id, label: selectedPagador.nome }]

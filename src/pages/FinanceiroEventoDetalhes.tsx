@@ -377,9 +377,15 @@ const FinanceiroEventoDetalhes = () => {
     }
 
     try {
-      // Buscar o responsável do aluno se não foi fornecido
-      let finalResponsavelId = responsavelId;
-      if (!finalResponsavelId && alunoId) {
+      // Definir corretamente o responsável ligado à transação
+      let finalResponsavelId: string | null = null;
+
+      if (selectedPagador?.tipo === 'responsavel') {
+        // Quando o pagador é um responsável, usamos o id dele
+        finalResponsavelId = responsavelId || null;
+      } else if (alunoId) {
+        // Quando o pagador é o próprio aluno (maior de idade),
+        // tentamos buscar um responsável vinculado; se não tiver, fica null
         const aluno = alunos.find(a => a.id === alunoId);
         if (aluno?.responsavel_id) {
           finalResponsavelId = aluno.responsavel_id;
@@ -394,7 +400,7 @@ const FinanceiroEventoDetalhes = () => {
         descricao,
         tipo_transacao: "Entrada",
         valor: parseFloat(valor),
-        responsavel_id: finalResponsavelId || null,
+        responsavel_id: finalResponsavelId,
         aluno_id: alunoId || null,
         parcela_referente: parcelaInfo ? `Parcela ${parcelaInfo.numero_parcela}` : null,
         metodo_pagamento: metodoPagamento,

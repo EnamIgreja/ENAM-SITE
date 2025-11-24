@@ -234,7 +234,10 @@ const LivroCaixa = () => {
     (data || []).forEach(entry => {
       const categoria = entry.categoria || "Outros";
       const valorAtual = categoriaMap.get(categoria) || 0;
-      const valorAjustado = valorAtual + Number(entry.valor);
+      // Subtrair valores de SAIDA e somar valores de ENTRADA
+      const valorAjustado = entry.tipo_movimento === "ENTRADA" 
+        ? valorAtual + Number(entry.valor)
+        : valorAtual - Number(entry.valor);
       categoriaMap.set(categoria, valorAjustado);
     });
 
@@ -260,7 +263,10 @@ const LivroCaixa = () => {
     (data || []).forEach(entry => {
       const categoria = entry.categoria || "Outros";
       const valorAtual = categoriaMap.get(categoria) || 0;
-      const valorAjustado = valorAtual + Number(entry.valor);
+      // Subtrair valores de SAIDA e somar valores de ENTRADA
+      const valorAjustado = entry.tipo_movimento === "ENTRADA" 
+        ? valorAtual + Number(entry.valor)
+        : valorAtual - Number(entry.valor);
       categoriaMap.set(categoria, valorAjustado);
     });
 
